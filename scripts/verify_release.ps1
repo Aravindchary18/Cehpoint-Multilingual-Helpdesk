@@ -81,8 +81,8 @@ try {
         throw "Clean-install health check failed or 600 samples were not loaded. $diagnostics"
     }
 
-    $home = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 10
-    if ($home.StatusCode -ne 200) { throw 'The public helpdesk page did not return HTTP 200.' }
+    $homePage = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 10
+    if ($homePage.StatusCode -ne 200) { throw 'The public helpdesk page did not return HTTP 200.' }
 
     $ticketBody = @{
         customer_name = 'CI Reviewer'
