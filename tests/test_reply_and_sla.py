@@ -152,9 +152,13 @@ def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
         "subject": "लॉगिन समस्या", "body": "लॉगिन नहीं हो रहा है",
     }
     response = FakeResponse({"choices": [{"finish_reason": "length", "message": {"content": "नमस्ते, आपकी समस्या"}}]})
-    with patch("app.reply.urllib.request.urlopen", return_value=response):
-        with pytest.raises(ReplyProviderError, match="truncated at its token limit"):
+    with patch("app.reply.urllib.request.urlopen", return_value=response) as provider:
+        with pytest.raises(ReplySafetyFallback, match="repeatedly truncated") as caught:
             draft_reply(ticket)
+    assert provider.call_count == 3
+    assert _draft_matches_language(caught.value.fallback_text, ticket)
+    assert not _draft_requests_sensitive_info(caught.value.fallback_text)
+    assert not _draft_claims_unverified_action(caught.value.fallback_text)
 
 
 def test_sensitive_payment_details_are_rejected_and_retried(monkeypatch):
