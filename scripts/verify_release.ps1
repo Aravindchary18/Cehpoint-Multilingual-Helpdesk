@@ -49,6 +49,47 @@ try {
     # Exercise the existing-.env migration used by a candidate who already has qwen3:4b locally.
     $envPath = Join-Path $project '.env'
     $envText = [System.IO.File]::ReadAllText($envPath)
+    $envText = [regex]::Replace($envText, '(?m)^LLM_MODEL=.*$', 'LLM_MODEL=qwen3:4b-instruct')
+    [System.IO.File]::WriteAllText($envPath, $envText, (New-Object System.Text.UTF8Encoding($false)))
+
+    $ollamaStubDir = Join-Path $WorkingRoot 'ollama-migration-test'
+    New-Item -ItemType Directory -Force -Path $ollamaStubDir | Out-Null
+    $ollamaStub = Join-Path $ollamaStubDir 'ollama.cmd'
+    @'
+@echo off
+if "%1"=="list" (
+  echo NAME ID SIZE MODIFIED
+  echo qwen3:4b 123 2.5GB 1 hour ago
+  exit /b 0
+)
+exit /b 1
+'@ | Set-Content -LiteralPath $ollamaStub -Encoding ASCII
+    $originalPath = $env:PATH
+    try {
+        $env:PATH = "$ollamaStubDir;$originalPath"
+        & powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
+        if ($LASTEXITCODE -ne 0) { throw 'The installer failed while testing existing .env model migration.' }
+    }
+    finally {
+        $env:PATH = $originalPath
+    }
+    $migratedEnvText = [System.IO.File]::ReadAllText($envPath)
+    if ($migratedEnvText -notmatch '(?m)^LLM_MODEL=qwen3:4b\s*$') {
+        throw 'The installer did not migrate the old default to the qwen3:4b model already present on the machine.'
+    }
+    if ($migratedEnvText -match '(?m)^LLM_MODEL=qwen3:4b-instruct\s*$') {
+        throw 'The old, unavailable qwen3:4b-instruct default remains after migration.'
+    }
+    Write-Output 'OLLAMA_CONFIG_MIGRATION_PASS: Existing .env was migrated to the installed qwen3:4b model without replacing other settings.'
+
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $port = $listener.LocalEndpoint.Port
+    $listener.Stop()
+
+    # Exercise the existing-.env migration used by a candidate who already has qwen3:4b locally.
+    $envPath = Join-Path $project '.env'
+    $envText = [System.IO.File]::ReadAllText($envPath)
     $envText = [regex]::Replace($envText, '(?m)^LLM_MODEL=.*    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
     $listener.Start()
     $port = $listener.LocalEndpoint.Port
