@@ -47,6 +47,37 @@ def _extract_reply(page_html: str) -> str:
     return parser.value
 
 
+class AlertParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._capture = False
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        attributes = dict(attrs)
+        classes = attributes.get("class", "").split()
+        if tag == "div" and "alert" in classes and "error" in classes:
+            self._capture = True
+
+    def handle_data(self, data: str) -> None:
+        if self._capture:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "div" and self._capture:
+            self._capture = False
+
+    @property
+    def message(self) -> str:
+        return " ".join(" ".join(self.parts).split())
+
+
+def _provider_error(page_html: str) -> str:
+    parser = AlertParser()
+    parser.feed(page_html)
+    return parser.message
+
+
 def _create_ticket(client, *, index: int, subject: str, body: str, expected_language: str) -> dict:
     response = client.post(
         "/api/tickets/import",
@@ -77,9 +108,10 @@ def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -
         )
     draft = _extract_reply(response.text)
     if len(draft) < 35:
+        provider_error = _provider_error(response.text)
         raise RuntimeError(
             f"No usable live model reply was rendered for {ticket['ticket_number']}. "
-            f"Page excerpt: {response.text[-900:]}"
+            f"Provider/UI error: {provider_error or 'No reply textarea content or visible error alert.'}"
         )
     if len(draft) > 8000:
         raise RuntimeError(f"Reply is unexpectedly long for {ticket['ticket_number']}.")

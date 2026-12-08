@@ -112,6 +112,21 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert "অ্যাকাউন্টে অচেনা লেনদেন" in result
 
 
+def test_wrong_language_draft_is_retried_and_corrected_reply_is_returned(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "পেমেন্টের রসিদ", "body": "আমার পেমেন্টের রসিদ দরকার",
+    }
+    wrong = FakeResponse({"choices": [{"message": {"content": "We can help you with your payment receipt. Please share the transaction ID."}}]})
+    corrected_text = "আপনার পেমেন্টের রসিদ পেতে অনুগ্রহ করে লেনদেনের আইডি এবং পেমেন্টের তারিখ জানান। আমরা আপনাকে পরবর্তী পদক্ষেপ জানাতে সাহায্য করব।"
+    corrected = FakeResponse({"choices": [{"message": {"content": corrected_text}}]})
+    with patch("app.reply.urllib.request.urlopen", side_effect=[wrong, corrected]) as provider:
+        result = draft_reply(ticket)
+    assert result == corrected_text
+    assert provider.call_count == 2
+
+
 def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     ticket = {

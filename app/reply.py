@@ -77,46 +77,86 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
         f"Original subject:\n{ticket['subject']}\n\nOriginal customer message:\n{ticket['body']}\n\n"
         f"Earlier public conversation (if any):\n{prior}\n\n/no_think"
     )
-    payload = json.dumps({
-        "model": model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": prompt},
-        ],
-        "temperature": 0.2,
-        "max_tokens": 450,
-    }).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
-    request = urllib.request.Request(_endpoint(base_url), data=payload, headers=headers, method="POST")
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read(1000).decode("utf-8", errors="replace")
-        raise ReplyProviderError(f"The configured model endpoint returned HTTP {exc.code}: {detail}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise ReplyProviderError(
-            "The reply model is unavailable. Start the configured local model or check the API endpoint and credentials."
-        ) from exc
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise ReplyProviderError("The model endpoint returned invalid JSON.") from exc
-    try:
-        choice = result["choices"][0]
-        if choice.get("finish_reason") == "length":
-            raise ReplyProviderError("The model draft was truncated at its token limit; generate it again or write it manually.")
-        draft = choice["message"]["content"].strip()
-    except (KeyError, IndexError, TypeError, AttributeError) as exc:
-        raise ReplyProviderError("The model endpoint response did not contain a chat reply.") from exc
-    if not draft or len(draft) > 8000:
-        raise ReplyProviderError("The model endpoint returned an empty or oversized draft.")
-    if re.search(r"\[(?:customer|your name|agent|name)\b|\b(?:as an ai|here is the (?:draft|reply))\b", draft, re.IGNORECASE):
-        raise ReplyProviderError("The model endpoint returned a placeholder or non-customer-facing draft.")
-    if not _draft_matches_language(draft, ticket):
-        raise ReplyProviderError(
-            f"The model draft did not appear to be in {LANGUAGES.get(ticket['detected_language'], 'the customer language')}. "
-            "Generate another draft or write one manually before sending."
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": prompt},
+    ]
+    language_name = LANGUAGES.get(ticket["detected_language"], "the customer language")
+
+    # Retry only rejected language/script output; never expose a rejected draft.
+    for attempt in range(3):
+        request_payload = json.dumps({
+            "model": model,
+            "messages": messages,
+            "temperature": 0.1,
+            "max_tokens": 450,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            _endpoint(base_url), data=request_payload, headers=headers, method="POST"
         )
-    return draft
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read(1000).decode("utf-8", errors="replace")
+            raise ReplyProviderError(f"The configured model endpoint returned HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise ReplyProviderError(
+                "The reply model is unavailable. Start the configured local model or check the API endpoint and credentials."
+            ) from exc
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise ReplyProviderError("The model endpoint returned invalid JSON.") from exc
+
+        try:
+            choice = result["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise ReplyProviderError(
+                    "The model draft was truncated at its token limit; generate it again or write it manually."
+                )
+            draft = choice["message"]["content"].strip()
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise ReplyProviderError("The model endpoint response did not contain a chat reply.") from exc
+
+        if not draft or len(draft) > 8000:
+            raise ReplyProviderError("The model endpoint returned an empty or oversized draft.")
+        if re.search(
+            r"\\[(?:customer|your name|agent|name)\\b|\\b(?:as an ai|here is the (?:draft|reply))\\b",
+            draft,
+            re.IGNORECASE,
+        ):
+            raise ReplyProviderError("The model endpoint returned a placeholder or non-customer-facing draft.")
+        if _draft_matches_language(draft, ticket):
+            return draft
+
+        if attempt < 2:
+            if ticket.get("script") == "Latin" and ticket["detected_language"] in ("hi", "bn"):
+                correction = "Rewrite entirely in the customer's original romanized language/script. Do not use English."
+            elif ticket["detected_language"] == "hi":
+                correction = "Rewrite entirely in natural Hindi using Devanagari. At least 90% of alphabetic characters must be Devanagari. Do not use English."
+            elif ticket["detected_language"] == "bn":
+                correction = "Rewrite entirely in natural Bangla using Bengali script. At least 90% of alphabetic characters must be Bengali characters. Do not use English or Hindi. Every sentence must be in Bengali script."
+            else:
+                correction = "Rewrite entirely in natural English using Latin script. Do not use Hindi or Bangla."
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": draft},
+                {
+                    "role": "user",
+                    "content": (
+                        "Your previous reply failed the required language/script check. "
+                        + correction
+                        + " Keep the same meaning, answer the same customer issue, and return only the corrected reply body. /no_think"
+                    ),
+                },
+            ]
+
+    raise ReplyProviderError(
+        f"The model draft did not appear to be in {language_name} after 3 generation attempts. "
+        "The draft was rejected rather than shown as a successful reply."
+    )
 
