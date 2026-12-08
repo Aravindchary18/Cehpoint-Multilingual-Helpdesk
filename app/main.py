@@ -19,7 +19,7 @@ from .classifier import evaluate_dataset, load_dataset, models
 from .constants import CATEGORIES, LANGUAGES, STATUSES
 from .database import connect, init_db, transaction
 from .operations import create_ticket, seed_sample_tickets, ticket_to_dict
-from .reply import ReplyProviderError, draft_reply
+from .reply import ReplyProviderError, ReplySafetyFallback, draft_reply
 from .security import current_user, hash_password, make_session, require_role, verify_password
 from .settings import ROOT, env, setting
 
@@ -329,15 +329,21 @@ def send_reply(request: Request, ticket_number: str, body: Annotated[str, Form()
 def draft_ticket_reply(request: Request, ticket_number: str, db=Depends(get_db)):
     user = require_page_user(request, db)
     ticket, messages, events = _get_ticket_context(db, ticket_number)
+    draft_notice = ""
     try:
         draft = draft_reply(ticket, messages)
         draft_error = ""
         logger.info("Reply draft generated for %s by configured model", ticket_number)
+    except ReplySafetyFallback as exc:
+        draft, draft_error = exc.fallback_text, ""
+        draft_notice = str(exc)
+        logger.warning("Unsafe model draft blocked; safe template fallback shown for %s", ticket_number)
     except ReplyProviderError as exc:
         draft, draft_error = "", str(exc)
     queues = [dict(r) for r in db.execute("SELECT id,name FROM queues WHERE active=1 ORDER BY name")]
     return render(request, "ticket.html", user=user, ticket=ticket, messages=messages, events=events,
-                  queues=queues, categories=CATEGORIES, statuses=STATUSES, draft=draft, draft_error=draft_error, notice="")
+                  queues=queues, categories=CATEGORIES, statuses=STATUSES, draft=draft, draft_error=draft_error,
+                  draft_notice=draft_notice, notice="")
 
 
 @app.post("/tickets/{ticket_number}/status")
