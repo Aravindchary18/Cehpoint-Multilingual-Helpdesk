@@ -17,7 +17,7 @@ The included corpus contains 600 labeled synthetic tickets. A first run loads th
 - Five categories: billing, technical, security incident, account and other. Urgency labels are urgent and normal.
 - Editable category-to-queue rules, a configurable confidence threshold, and a Triage queue for low-confidence language or category results.
 - Agent and admin logins, role checks, queues, ticket conversation, private notes, status changes, reroute corrections, audit history and live SLA countdowns.
-- Reply drafts from a configurable OpenAI-compatible chat-completions endpoint. A draft is checked for language/script, shown for editing, and only added to the thread after an agent submits it. This app does not send real email.
+- Reply drafts from a configurable OpenAI-compatible chat-completions endpoint. Drafts are checked for customer language/script and blocked if they request confidential payment/authentication details or assert an unverified completed action. If repeated unsafe outputs occur, the agent receives an explicitly labelled, language-matched safe template to review/edit. Replies are only added to the thread after an agent submits them; this app does not send real email.
 - Reports for ticket volume by language and category, agent-reviewed routing accuracy, reroutes and actual first-response times.
 - Health endpoint, application logs, validation and a per-address public submission rate limit.
 
@@ -58,7 +58,7 @@ Classifier results are measured on a stratified 20% holdout from the 600 synthet
 - Windows PowerShell 5.1+ or PowerShell 7.
 - Python 3.11 or later on `PATH`.
 - Internet access during first installation to fetch the pinned Python packages.
-- Optional, for reply drafting: an OpenAI-compatible chat-completions service. The default configuration points to local Ollama at `http://127.0.0.1:11434/v1` and the multilingual Qwen3 4B Instruct model; no external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
+- Optional, for reply drafting: an OpenAI-compatible chat-completions service. The default configuration points to local Ollama at `http://127.0.0.1:11434/v1` and the Qwen3 `qwen3:4b` model; no external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
 
 ## Install
 
@@ -208,7 +208,7 @@ The tests cover native and romanised language/script detection, Unicode preserva
 
 - The 600 examples are synthetic and templated. The reported 100% held-out scores apply only to that constructed corpus; performance on unseen, mixed-language real customer requests needs language-speaker validation and a broader test set.
 - Romanised Hinglish/Banglish detection is based on character n-gram evidence and may be uncertain for very short or heavily English-dominant text; low-confidence language/category results go to Triage.
-- Reply drafting requires a reachable configured LLM API or local model. See `REPLY_DRAFT_VALIDATION_REPORT.md` for the latest live provider and language validation; a human Hindi/Bangla speaker review is still required before claiming native-speaker approval.
+- Reply drafting requires a reachable configured LLM API or local model. A repeated safety-check rejection produces an explicitly labelled safe template rather than exposing unsafe model text. See `REPLY_DRAFT_VALIDATION_REPORT.md` for live provider and language results; no native-speaker approval is claimed until a Hindi/Bangla speaker reviews the drafts.
 - The assessment asks for twenty reply drafts to be checked by a Hindi or Bangla speaker. That human review is still required before claiming the language/tone check complete.
 - No real email is sent; replies are stored in the ticket thread. The public submission returns its number on the page and does not send confirmation mail.
 - The app is a compact single-process assessment application. Its in-memory rate limiter is not shared between processes.
@@ -223,7 +223,7 @@ The tests cover native and romanised language/script detection, Unicode preserva
 | `APP_SECRET_KEY is missing` | Re-run the installer or set a random 32+ character value in `.env`, then restart. |
 | Port 8000 is already in use | Change `--port 8000` to another local port and open the matching URL. |
 | Reply draft says model unavailable | Confirm Ollama is running, run `ollama list`, and verify `qwen3:4b` is listed. If missing, run `ollama pull qwen3:4b`. Check that `LLM_BASE_URL` is `http://127.0.0.1:11434/v1`; restart the helpdesk after changing `.env`. |
-| Reply draft fails the language check | Retry with a language-capable model or write/edit the reply manually. Drafts are never sent automatically. |
+| Reply draft fails language or safety checks | The model is retried; repeated unsafe content is blocked and replaced with a clearly labelled safe template. Review and edit any draft/template before adding it to the thread. |
 | Ticket is in Triage | Review its language/category confidence and correct the category or destination in the ticket workspace; admins can adjust the threshold. |
 
 ## Uninstall
