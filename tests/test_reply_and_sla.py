@@ -47,6 +47,43 @@ def test_configured_model_draft_uses_customer_language_and_openai_compatible_api
     assert captured["request"].get_header("Authorization") is None
 
 
+def test_local_ollama_qwen3_disables_hidden_reasoning(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b")
+    ticket = {
+        "detected_language": "en", "script": "Latin", "category": "billing", "urgency": "normal",
+        "subject": "Invoice download", "body": "I need help downloading my invoice.",
+    }
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse({"choices": [{"message": {"content": "Please check the Billing section for your invoice. If it is still missing, share only the order reference and date."}}]})
+
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        draft_reply(ticket)
+    assert captured["payload"]["model"] == "qwen3:4b"
+    assert captured["payload"]["reasoning_effort"] == "none"
+
+
+def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setting(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.example.test/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b")
+    ticket = {
+        "detected_language": "en", "script": "Latin", "category": "billing", "urgency": "normal",
+        "subject": "Invoice download", "body": "I need help downloading my invoice.",
+    }
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse({"choices": [{"message": {"content": "Please check the Billing section for your invoice. If it is still missing, share only the order reference and date."}}]})
+
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        draft_reply(ticket)
+    assert "reasoning_effort" not in captured["payload"]
+
+
 def test_model_unavailable_is_a_clear_provider_error(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434/v1")
     ticket = {"detected_language": "en", "script": "Latin", "category": "other", "urgency": "normal", "subject": "Help", "body": "I need help"}
