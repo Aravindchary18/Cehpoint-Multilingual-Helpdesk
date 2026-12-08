@@ -1,0 +1,95 @@
+name: Live multilingual LLM acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "data/**"
+      - "requirements.txt"
+      - "scripts/validate_live_replies.py"
+      - ".github/workflows/live-llm-acceptance.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "data/**"
+      - "requirements.txt"
+      - "scripts/validate_live_replies.py"
+      - ".github/workflows/live-llm-acceptance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ollama-live-replies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Install current Ollama runtime
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama --version
+
+      - name: Start isolated Ollama service
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+        run: |
+          sudo systemctl stop ollama 2>/dev/null || true
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/version >/dev/null; then
+              curl -fsS http://127.0.0.1:11434/api/version
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/ollama.log"
+          exit 1
+
+      - name: Download the real multilingual instruction model
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+        run: |
+          ollama pull qwen3:4b-instruct
+          ollama list
+
+      - name: Run live ticket generation, language, edit and persistence checks
+        env:
+          APP_SECRET_KEY: ci-only-cehpoint-secret-key-0123456789abcdef
+          DATABASE_PATH: ${{ runner.temp }}/cehpoint-live.sqlite3
+          DEMO_ADMIN_USERNAME: admin
+          DEMO_ADMIN_PASSWORD: ci-admin-password-123456
+          DEMO_AGENT_USERNAME: agent
+          DEMO_AGENT_PASSWORD: ci-agent-password-123456
+          PUBLIC_RATE_LIMIT: "500"
+          COOKIE_SECURE: "false"
+          LLM_BASE_URL: http://127.0.0.1:11434/v1
+          LLM_MODEL: qwen3:4b-instruct
+          LLM_TIMEOUT_SECONDS: "180"
+          OLLAMA_HOST: 127.0.0.1:11434
+        run: python scripts/validate_live_replies.py --sample-count 10
+
+      - name: Upload Ollama diagnostics if the job fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ollama-live-acceptance-diagnostics
+          path: ${{ runner.temp }}/ollama.log
+          if-no-files-found: ignore
+          retention-days: 7
