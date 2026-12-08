@@ -4,6 +4,7 @@ import json
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
 from .constants import LANGUAGES
 from .settings import env, setting
@@ -25,6 +26,18 @@ class ReplySafetyFallback(ReplyProviderError):
 def _endpoint(base_url: str) -> str:
     base_url = base_url.rstrip("/")
     return base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
+
+
+def _should_disable_local_qwen3_thinking(base_url: str, model: str) -> bool:
+    """Disable Qwen3's hidden thinking budget for local Ollama chat completions."""
+    parsed = urlparse(base_url.strip())
+    return (
+        parsed.scheme in {"http", "https"}
+        and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+        and parsed.port == 11434
+        and parsed.path.rstrip("/") == "/v1"
+        and model.strip().lower().startswith("qwen3")
+    )
 
 
 def _draft_matches_language(text: str, ticket: dict) -> bool:
@@ -189,12 +202,18 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
 
     # Retry only rejected language/script output; never expose a rejected draft.
     for attempt in range(3):
-        request_payload = json.dumps({
+        payload = {
             "model": model,
             "messages": messages,
             "temperature": 0.1,
             "max_tokens": 800,
-        }).encode("utf-8")
+        }
+        # Qwen3 spends generation tokens on hidden reasoning by default. On
+        # local Ollama's OpenAI-compatible API, explicitly disable that mode
+        # so the customer-facing reply fits the output budget.
+        if _should_disable_local_qwen3_thinking(base_url, model):
+            payload["reasoning_effort"] = "none"
+        request_payload = json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
             _endpoint(base_url), data=request_payload, headers=headers, method="POST"
         )
