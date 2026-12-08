@@ -7,9 +7,9 @@ normal = 24
 
 [llm]
 # The environment variables in .env override these endpoint settings.
-base_url = "http://localhost:11434/v1"
-model = "llama3.2"
-timeout_seconds = 25
+base_url = "http://127.0.0.1:11434/v1"
+model = "qwen3:4b-instruct"
+timeout_seconds = 180
 
 [queues]
 triage = "Triage"

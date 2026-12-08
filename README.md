@@ -58,7 +58,7 @@ Classifier results are measured on a stratified 20% holdout from the 600 synthet
 - Windows PowerShell 5.1+ or PowerShell 7.
 - Python 3.11 or later on `PATH`.
 - Internet access during first installation to fetch the pinned Python packages.
-- Optional, for reply drafting: an OpenAI-compatible chat-completions service. The default configuration points to local Ollama at `http://localhost:11434/v1`; no external API credential is required when a local Ollama model is running. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
+- Optional, for reply drafting: an OpenAI-compatible chat-completions service. The default configuration points to local Ollama at `http://127.0.0.1:11434/v1` and the multilingual Qwen3 4B Instruct model; no external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
 
 ## Install
 
@@ -84,7 +84,7 @@ The installer writes `.env` from `.env.example`. The main variables are:
 | `LLM_BASE_URL` | Base URL or full chat-completions URL for an OpenAI-compatible provider |
 | `LLM_MODEL` | Model identifier sent to that provider |
 | `LLM_API_KEY` | Optional bearer token; keep it in `.env`, never commit it |
-| `LLM_TIMEOUT_SECONDS` | Model request timeout; default `25` |
+| `LLM_TIMEOUT_SECONDS` | Model request timeout; default `180` seconds to allow local model loading and generation |
 | `DEMO_ADMIN_USERNAME`, `DEMO_ADMIN_PASSWORD` | Initial local admin account, created only if missing |
 | `DEMO_AGENT_USERNAME`, `DEMO_AGENT_PASSWORD` | Initial local agent account, created only if missing |
 
@@ -92,12 +92,19 @@ The installer generates unique passwords for the initial `admin` and `agent` acc
 
 ### Local model (Ollama)
 
-Install and start Ollama separately, download a model that supports Hindi and Bangla, then set its model name in `.env`:
+Install and start Ollama separately, download the recommended multilingual instruction model, then set the exact model name in `.env`:
+
+```powershell
+ollama pull qwen3:4b-instruct
+```
+
+The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
 
 ```dotenv
-LLM_BASE_URL=http://localhost:11434/v1
-LLM_MODEL=your-installed-model-name
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_MODEL=qwen3:4b-instruct
 LLM_API_KEY=
+LLM_TIMEOUT_SECONDS=180
 ```
 
 Ollama exposes an OpenAI-compatible `/v1/chat/completions` endpoint; see the [official compatibility reference](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx). The helpdesk checks that returned text uses the customer’s language/script, but an agent must review every draft for accuracy and tone.
@@ -200,7 +207,7 @@ The tests cover native and romanised language/script detection, Unicode preserva
 
 - The 600 examples are synthetic and templated. The reported 100% held-out scores apply only to that constructed corpus; performance on unseen, mixed-language real customer requests needs language-speaker validation and a broader test set.
 - Romanised Hinglish/Banglish detection is based on character n-gram evidence and may be uncertain for very short or heavily English-dominant text; low-confidence language/category results go to Triage.
-- Reply drafting requires a reachable configured LLM API or local model. This machine’s Ollama HTTP endpoint did not respond during release verification, and no hosted API key was supplied, so live reply generation could not be smoke-tested here. Provider request, error and language/script validation paths are automated-tested.
+- Reply drafting requires a reachable configured LLM API or local model. See `REPLY_DRAFT_VALIDATION_REPORT.md` for the latest live provider and language validation; a human Hindi/Bangla speaker review is still required before claiming native-speaker approval.
 - The assessment asks for twenty reply drafts to be checked by a Hindi or Bangla speaker. That human review is still required before claiming the language/tone check complete.
 - No real email is sent; replies are stored in the ticket thread. The public submission returns its number on the page and does not send confirmation mail.
 - The app is a compact single-process assessment application. Its in-memory rate limiter is not shared between processes.
@@ -214,7 +221,7 @@ The tests cover native and romanised language/script detection, Unicode preserva
 | pip cannot reach the package index | Check the network/proxy and retry the installer; it stops with a nonzero error and does not claim success. |
 | `APP_SECRET_KEY is missing` | Re-run the installer or set a random 32+ character value in `.env`, then restart. |
 | Port 8000 is already in use | Change `--port 8000` to another local port and open the matching URL. |
-| Reply draft says model unavailable | Start the configured local model service or correct `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`; restart the helpdesk. |
+| Reply draft says model unavailable | Confirm Ollama is running, run `ollama list`, and verify `qwen3:4b-instruct` is listed. If missing, run `ollama pull qwen3:4b-instruct`. Check that `LLM_BASE_URL` is `http://127.0.0.1:11434/v1`; restart the helpdesk after changing `.env`. |
 | Reply draft fails the language check | Retry with a language-capable model or write/edit the reply manually. Drafts are never sent automatically. |
 | Ticket is in Triage | Review its language/category confidence and correct the category or destination in the ticket workspace; admins can adjust the threshold. |
 

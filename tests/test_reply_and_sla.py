@@ -42,7 +42,7 @@ def test_configured_model_draft_uses_customer_language_and_openai_compatible_api
         result = draft_reply(ticket)
     payload = json.loads(captured["request"].data.decode("utf-8"))
     assert captured["request"].full_url == "http://localhost:11434/v1/chat/completions"
-    assert "Bangla" in payload["messages"][1]["content"]
+    assert "Bangla" in payload["messages"][0]["content"]
     assert any("\u0980" <= char <= "\u09ff" for char in result)
     assert captured["request"].get_header("Authorization") is None
 
@@ -63,6 +63,63 @@ def test_reply_in_the_wrong_language_is_not_returned_to_the_agent(monkeypatch):
     }
     with patch("app.reply.urllib.request.urlopen", return_value=FakeResponse({"choices": [{"message": {"content": "We are checking your payment."}}]})):
         with pytest.raises(ReplyProviderError, match="did not appear to be in Bangla"):
+            draft_reply(ticket)
+
+
+def test_reply_rejects_english_majority_with_only_a_hindi_fragment(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b-instruct")
+    ticket = {
+        "detected_language": "hi", "script": "Devanagari", "category": "billing", "urgency": "normal",
+        "subject": "भुगतान की रसीद", "body": "भुगतान की रसीद नहीं मिली",
+    }
+    mixed = "नमस्ते. We are checking your transaction, please share your payment ID and date."
+    with patch("app.reply.urllib.request.urlopen", return_value=FakeResponse({"choices": [{"message": {"content": mixed}}]})):
+        with pytest.raises(ReplyProviderError, match="did not appear to be in Hindi"):
+            draft_reply(ticket)
+
+
+def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b-instruct")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "security incident", "urgency": "urgent",
+        "subject": "অ্যাকাউন্টে সন্দেহজনক লেনদেন", "body": "অচেনা লেনদেন দেখছি, দ্রুত সাহায্য করুন",
+    }
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        captured["timeout"] = timeout
+        return FakeResponse({"choices": [{"message": {"content": "আপনার অ্যাকাউন্টে অচেনা লেনদেন দেখার জন্য দুঃখিত। অনুগ্রহ করে এখনই আপনার ব্যাংকের অফিসিয়াল সহায়তা নম্বরে যোগাযোগ করুন এবং কোনো ওটিপি বা পাসওয়ার্ড কাউকে দেবেন না।"}}]})
+
+    conversation = [
+        {"visibility": "public", "sender": "Customer", "body": "লেনদেনের রেফারেন্স 81, আজ সকাল ৯টা"},
+        {"visibility": "internal", "sender": "Agent", "body": "PRIVATE NOTE MUST NOT BE SENT TO MODEL"},
+    ]
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        result = draft_reply(ticket, conversation)
+    system = captured["payload"]["messages"][0]["content"]
+    user_prompt = captured["payload"]["messages"][1]["content"]
+    assert "Bengali script" in system
+    assert "Never request passwords" in system
+    assert "do not claim the account was secured" in system
+    assert ticket["subject"] in user_prompt and ticket["body"] in user_prompt
+    assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
+    assert conversation[0]["body"] in user_prompt
+    assert captured["timeout"] >= 25
+    assert "অ্যাকাউন্টে অচেনা লেনদেন" in result
+
+
+def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "hi", "script": "Devanagari", "category": "account", "urgency": "normal",
+        "subject": "लॉगिन समस्या", "body": "लॉगिन नहीं हो रहा है",
+    }
+    response = FakeResponse({"choices": [{"finish_reason": "length", "message": {"content": "नमस्ते, आपकी समस्या"}}]})
+    with patch("app.reply.urllib.request.urlopen", return_value=response):
+        with pytest.raises(ReplyProviderError, match="truncated at its token limit"):
             draft_reply(ticket)
 
 
