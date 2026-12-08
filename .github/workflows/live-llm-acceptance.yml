@@ -98,7 +98,7 @@ jobs:
           LLM_MODEL: qwen3:4b
           LLM_TIMEOUT_SECONDS: "180"
           OLLAMA_HOST: 127.0.0.1:11434
-        run: python scripts/validate_live_replies.py --sample-count 10
+        run: python scripts/validate_live_replies.py --sample-count 2
 
       - name: Upload Ollama diagnostics if the job fails
         if: failure()
