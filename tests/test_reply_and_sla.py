@@ -183,7 +183,7 @@ def test_persistent_request_for_sensitive_payment_details_is_rejected(monkeypatc
     unsafe = "রিফান্ডের জন্য আপনার কার্ড নম্বর দিতে হবে।"
     response = FakeResponse({"choices": [{"message": {"content": unsafe}}]})
     with patch("app.reply.urllib.request.urlopen", return_value=response) as provider:
-        with pytest.raises(ReplySafetyFallback, match="unsafe reply was blocked") as caught:
+        with pytest.raises(ReplySafetyFallback, match="Unsafe model output was blocked") as caught:
             draft_reply(ticket)
     assert provider.call_count == 3
     assert caught.value.fallback_text == _safe_fallback_reply(ticket)
