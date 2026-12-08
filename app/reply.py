@@ -41,28 +41,28 @@ def _draft_matches_language(text: str, ticket: dict) -> bool:
 def _draft_requests_sensitive_info(text: str) -> bool:
     """Reject drafts that ask customers to disclose authentication or full payment secrets."""
     sensitive = re.compile(
-        r"(?:password|one[- ]time (?:password|code)|\\botp\\b|\\bcvv\\b|\\bcvc\\b|"
-        r"\\bpin\\b|security answers?|full (?:payment )?card number|card number|"
-        r"bank account number|कार्ड(?: का)?\\s*नंबर|क्रेडिट कार्ड|डेबिट कार्ड|"
-        r"ओटीपी|पासवर्ड|पिन|सीवीवी|কার্ড(?:ের)?\\s*নম্বর|ক্রেডিট কার্ড|ডেবিট কার্ড|"
+        r"(?:password|one[- ]time (?:password|code)|\botp\b|\bcvv\b|\bcvc\b|"
+        r"\bpin\b|security answers?|full (?:payment )?card number|card number|"
+        r"bank account number|कार्ड(?: का)?\s*नंबर|क्रेडिट कार्ड|डेबिट कार्ड|"
+        r"ओटीपी|पासवर्ड|पिन|सीवीवी|কার্ড(?:ের)?\s*নম্বর|ক্রেডিট কার্ড|ডেবিট কার্ড|"
         r"ওটিপি|পাসওয়ার্ড|পিন|সিভিভি)",
         re.IGNORECASE,
     )
     request = re.compile(
         r"(?:please|kindly|share|send|provide|give|tell us|enter|submit|confirm|reply with|"
-        r"need(?:ed)?\\s+(?:you\\s+to\\s+)?(?:provide|share|send)|"
+        r"need(?:ed)?\s+(?:you\s+to\s+)?(?:provide|share|send)|"
         r"দিতে হবে|দিন|জানান|পাঠান|শেয়ার করুন|প্রদান করুন|দরকার|প্রয়োজন|"
         r"দেন|বলুন|জমা দিন|"
         r"दें|बताएं|भेजें|साझा करें|प्रदान करें|देना होगा|जरूरत|चाहिए)",
         re.IGNORECASE,
     )
     negation = re.compile(
-        r"(?:do not|don't|never|must not|avoid|do not share|কখনোই?\\s+.{0,12}না|"
-        r"শেয়ার করবেন না|দেবেন না|জানাবেন না|না\\s+দিতে|"
-        r"नहीं|मत|कभी\\s+भी\\s+न)",
+        r"(?:do not|don't|never|must not|avoid|do not share|কখনোই?\s+.{0,12}না|"
+        r"শেয়ার করবেন না|দেবেন না|জানাবেন না|না\s+দিতে|"
+        r"नहीं|मत|कभी\s+भी\s+न)",
         re.IGNORECASE,
     )
-    for sentence in re.split(r"[.!?।॥;\\n]+", text):
+    for sentence in re.split(r"[.!?।॥;\n]+", text):
         if sensitive.search(sentence) and request.search(sentence) and not negation.search(sentence):
             return True
     return False
