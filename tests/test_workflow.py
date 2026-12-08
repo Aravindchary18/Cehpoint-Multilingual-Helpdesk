@@ -22,7 +22,7 @@ def test_agent_sees_safe_editable_reply_when_model_output_is_blocked(client):
     }).json()
     sign_in(client)
     fallback = "আপনার সমস্যার জন্য দুঃখিত। অনুগ্রহ করে শুধু টিকিট বা লেনদেনের রেফারেন্স এবং তারিখ জানান। কার্ড নম্বর, PIN বা OTP কাউকে দেবেন না।"
-    notice = "The model's unsafe reply was blocked. A safe editable bn template is shown instead."
+    notice = "The model's unsafe reply was blocked. A safe editable Bangla template is shown instead; review it before adding it to the ticket thread."
     with patch("app.main.draft_reply", side_effect=ReplySafetyFallback(notice, fallback)):
         response = client.post(f"/tickets/{created['ticket_number']}/draft")
     assert response.status_code == 200
