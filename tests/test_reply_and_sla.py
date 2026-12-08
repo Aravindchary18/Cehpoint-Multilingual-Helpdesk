@@ -207,6 +207,9 @@ def test_safe_warning_not_to_share_otp_or_password_is_allowed(monkeypatch):
         "कृपया अपना कार्ड नंबर भेजें ताकि हम भुगतान की जांच कर सकें।",
         "Please provide your bank account number to continue.",
         "অনুগ্রহ করে আপনার ওটিপি জানান।",
+        "আপনার অ্যাকাউন্ট নম্বর বা পেমেন্ট তারিখ জানা দরকার।",
+        "कृपया अपना खाता नंबर भेजें ताकि हम रिफंड कर सकें।",
+        "Please share your account number for the refund.",
     ],
 )
 def test_reply_guard_detects_sensitive_detail_requests(unsafe):
