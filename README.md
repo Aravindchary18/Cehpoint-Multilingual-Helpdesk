@@ -41,7 +41,7 @@ Email-style JSON ────┘                   │
 - `app/classifier.py`: script detection, trained language/category/urgency pipelines and holdout evaluation.
 - `app/operations.py`: validation, routing, SLA calculation, ticket creation and sample seeding.
 - `app/database.py`: SQLite schema, transactional writes, seed users, queues and routing rules.
-- `app/reply.py`: configurable chat-completions client and output language/script check.
+- `app/reply.py`: configurable chat-completions client, local Ollama Qwen3 no-thinking setting (to preserve the output-token budget), language/script validation, and safety-checked editable fallback.
 - `app/templates/`, `app/static/`: server-rendered responsive UI.
 - `data/synthetic_tickets.jsonl`: 600 labeled, deterministic synthetic records.
 
