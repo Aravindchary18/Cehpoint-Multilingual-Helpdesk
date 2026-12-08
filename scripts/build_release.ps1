@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Path $stageProject | Out-Null
 
 $includedRootFiles = @(
     '.gitignore', '.env.example', 'README.md', 'CHANGELOG.md', 'VERSION', 'requirements.txt',
-    'ASSESSMENT_REQUIREMENTS.md', 'ASSESSMENT_COMPLETION_REPORT.md'
+    'ASSESSMENT_REQUIREMENTS.md', 'ASSESSMENT_COMPLETION_REPORT.md', 'REPLY_DRAFT_VALIDATION_REPORT.md'
 )
 foreach ($name in $includedRootFiles) {
     $source = Join-Path $projectRoot $name
