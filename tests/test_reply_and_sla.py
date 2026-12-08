@@ -157,6 +157,48 @@ def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
             draft_reply(ticket)
 
 
+def test_sensitive_payment_details_are_rejected_and_retried(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "রিফান্ড দরকার", "body": "গত সপ্তাহে বাতিল করা অর্ডারের টাকা ফেরত পাইনি",
+    }
+    unsafe = "রিফান্ডের জন্য আপনার কার্ড নম্বর বা পেমেন্ট আইডি দিতে হবে।"
+    safe = "রিফান্ডের অবস্থা যাচাই করতে অনুগ্রহ করে অর্ডার বা লেনদেনের আইডি এবং তারিখ জানান।"
+    responses = [
+        FakeResponse({"choices": [{"message": {"content": unsafe}}]}),
+        FakeResponse({"choices": [{"message": {"content": safe}}]}),
+    ]
+    with patch("app.reply.urllib.request.urlopen", side_effect=responses) as provider:
+        assert draft_reply(ticket) == safe
+    assert provider.call_count == 2
+
+
+def test_persistent_request_for_sensitive_payment_details_is_rejected(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "রিফান্ড দরকার", "body": "রিফান্ডের অবস্থা জানাবেন",
+    }
+    unsafe = "রিফান্ডের জন্য আপনার কার্ড নম্বর দিতে হবে।"
+    response = FakeResponse({"choices": [{"message": {"content": unsafe}}]})
+    with patch("app.reply.urllib.request.urlopen", return_value=response):
+        with pytest.raises(ReplyProviderError, match="confidential customer information"):
+            draft_reply(ticket)
+
+
+def test_safe_warning_not_to_share_otp_or_password_is_allowed(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1/v1")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "security incident", "urgency": "urgent",
+        "subject": "সন্দেহজনক লেনদেন", "body": "আমার অ্যাকাউন্টে অচেনা লেনদেন দেখছি",
+    }
+    safe = "আপনার অ্যাকাউন্টে অচেনা লেনদেন দেখে দুঃখিত। অনুগ্রহ করে ব্যাংকের অফিসিয়াল সহায়তা চ্যানেলে যোগাযোগ করুন এবং কাউকে ওটিপি বা পাসওয়ার্ড দেবেন না।"
+    response = FakeResponse({"choices": [{"message": {"content": safe}}]})
+    with patch("app.reply.urllib.request.urlopen", return_value=response):
+        assert draft_reply(ticket) == safe
+
+
 def test_sla_deadlines_follow_urgent_and_normal_targets():
     before = datetime.now(timezone.utc)
     urgent = datetime.fromisoformat(sla_due("urgent"))
