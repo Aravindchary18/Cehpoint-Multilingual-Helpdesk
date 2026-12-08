@@ -14,6 +14,14 @@ class ReplyProviderError(RuntimeError):
     pass
 
 
+class ReplySafetyFallback(ReplyProviderError):
+    """Raised when unsafe model output is blocked and a safe editable template is available."""
+
+    def __init__(self, message: str, fallback_text: str) -> None:
+        super().__init__(message)
+        self.fallback_text = fallback_text
+
+
 def _endpoint(base_url: str) -> str:
     base_url = base_url.rstrip("/")
     return base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
@@ -89,6 +97,41 @@ def _draft_claims_unverified_action(text: str) -> bool:
         r"আপনার.{0,60}(?:রিফান্ড|পেমেন্ট|ইনভয়েস|বিল|অ্যাকাউন্ট).{0,40}(?:পাঠানো হয়েছে|প্রক্রিয়া হয়েছে|সম্পন্ন হয়েছে|সফল হয়েছে|সমাধান হয়েছে|সুরক্ষিত হয়েছে)",
     )
     return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+
+
+
+def _safe_fallback_reply(ticket: dict) -> str:
+    """Return a clearly labelled, language-matched template without unverifiable claims."""
+    language = ticket.get("detected_language", "en")
+    script = ticket.get("script", "Latin")
+    if language == "hi" and script == "Latin":
+        return (
+            "Aapko hui pareshani ke liye khed hai. Kripya sirf apna ticket, order ya transaction reference "
+            "aur sambandhit tareekh batayein. Card number, bank account number, PIN, OTP, password ya "
+            "security code kisi ko na dein."
+        )
+    if language == "hi":
+        return (
+            "आपको हुई परेशानी के लिए खेद है। कृपया केवल अपना टिकट, ऑर्डर या लेनदेन संदर्भ और संबंधित तारीख बताएं। "
+            "कार्ड नंबर, बैंक खाते का नंबर, PIN, OTP, पासवर्ड या सुरक्षा कोड किसी को न दें।"
+        )
+    if language == "bn" and script == "Latin":
+        return (
+            "Apnar shomossar jonno dukkito. Onugroho kore shudhu ticket, order ba transaction reference "
+            "ebong tarikh janan. Card number, bank account number, PIN, OTP, password ba security code "
+            "kauke deben na."
+        )
+    if language == "bn":
+        return (
+            "আপনার সমস্যার জন্য দুঃখিত। অনুগ্রহ করে শুধু টিকিট, অর্ডার বা লেনদেনের রেফারেন্স এবং সংশ্লিষ্ট তারিখ জানান। "
+            "কার্ড নম্বর, ব্যাংক অ্যাকাউন্ট নম্বর, PIN, OTP, পাসওয়ার্ড বা নিরাপত্তা কোড কাউকে দেবেন না।"
+        )
+    return (
+        "Thank you for contacting us. To help review this, please share only your ticket, order, or transaction "
+        "reference and the relevant date. Never share your card number, bank account number, PIN, OTP, password, "
+        "or security codes."
+    )
+
 
 
 def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
@@ -238,8 +281,19 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                 if unsafe_request
                 else "an unverified completed action or service status"
             )
-            raise ReplyProviderError(
-                f"The model repeatedly requested or asserted {reason}; the draft was rejected."
+            fallback = _safe_fallback_reply(ticket)
+            if (
+                not _draft_matches_language(fallback, ticket)
+                or _draft_requests_sensitive_info(fallback)
+                or _draft_claims_unverified_action(fallback)
+            ):
+                raise ReplyProviderError(
+                    f"The model repeatedly requested or asserted {reason}; the safe fallback failed validation."
+                )
+            raise ReplySafetyFallback(
+                f"The model's unsafe reply was blocked. A safe editable {language} template is shown instead; "
+                "review it before adding it to the ticket thread.",
+                fallback,
             )
 
         if _draft_matches_language(draft, ticket):
