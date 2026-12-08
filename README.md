@@ -92,13 +92,14 @@ The installer generates unique passwords for the initial `admin` and `agent` acc
 
 ### Local model (Ollama)
 
-Install and start Ollama separately, download the recommended multilingual instruction model, then set the exact model name in `.env`:
+Install and start Ollama separately. The recommended model is `qwen3:4b`. Check whether it is already installed before downloading:
 
 ```powershell
+ollama list
 ollama pull qwen3:4b
 ```
 
-The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
+Run `ollama pull qwen3:4b` only when it is missing. The installer reuses an installed `qwen3:4b` model and migrates the previous default `qwen3:4b-instruct` setting when that local model is present. The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
 
 ```dotenv
 LLM_BASE_URL=http://127.0.0.1:11434/v1
