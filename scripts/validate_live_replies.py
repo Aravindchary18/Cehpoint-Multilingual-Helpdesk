@@ -108,7 +108,8 @@ def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -
         )
     draft = _extract_reply(response.text)
     if "safe editable" in response.text.lower():
-        print(f"SAFE_TEMPLATE_FALLBACK {ticket['ticket_number']}")
+        status_text = " ".join(response.text.split())
+        print(f"SAFE_TEMPLATE_FALLBACK {ticket['ticket_number']}: {status_text[:500]}")
     if len(draft) < 35:
         provider_error = _provider_error(response.text)
         raise RuntimeError(
