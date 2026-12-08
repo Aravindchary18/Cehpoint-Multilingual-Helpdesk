@@ -25,7 +25,7 @@ permissions:
 jobs:
   build-release-zip:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -42,73 +42,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Clean ZIP creation or integrity verification failed." }
           Get-ChildItem "$env:GITHUB_WORKSPACE\release-output" -Filter *.zip | Format-Table Name,Length
 
-      - name: Install and smoke-test the exact extracted release on clean Windows
+      - name: Install and smoke-test extracted ZIP on clean Windows
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
           $archive = Get-ChildItem -LiteralPath "$env:GITHUB_WORKSPACE\release-output" -Filter *.zip | Select-Object -First 1
           if (-not $archive) { throw "The versioned release ZIP was not created." }
-          $extractRoot = Join-Path $env:RUNNER_TEMP 'cehpoint-clean-install'
-          New-Item -ItemType Directory -Force -Path $extractRoot | Out-Null
-          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $extractRoot -Force
-          $project = Join-Path $extractRoot 'Cehpoint-Multilingual-Helpdesk'
-          Push-Location $project
-          $server = $null
-          try {
-            & powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
-            if ($LASTEXITCODE -ne 0) { throw "README installation script failed." }
-            $python = Join-Path $project '.venv\Scripts\python.exe'
-            if (-not (Test-Path -LiteralPath $python)) { throw "The clean install did not create its virtual environment." }
-            & $python -m compileall -q app scripts tests
-            if ($LASTEXITCODE -ne 0) { throw "Python compilation failed in the extracted release." }
-            & $python -m pytest -q
-            if ($LASTEXITCODE -ne 0) { throw "The extracted release test suite failed." }
-            & $python -m pip check
-            if ($LASTEXITCODE -ne 0) { throw "The extracted release has inconsistent dependencies." }
-
-            $dotenv = @{}
-            foreach ($line in Get-Content -LiteralPath '.env') {
-              if ($line -match '^([^#=]+)=(.*)        uses: actions/upload-artifact@v4
-        with:
-          name: cehpoint-multilingual-helpdesk-submission
-          path: release-output/*.zip
-          if-no-files-found: error
-          retention-days: 30
-) { $dotenv[$matches[1].Trim()] = $matches[2].Trim() }
-            }
-            $env:DATABASE_PATH = Join-Path $env:RUNNER_TEMP 'cehpoint-clean-install.sqlite3'
-            $env:APP_SECRET_KEY = 'ci-only-cehpoint-clean-install-secret-0123456789'
-            $env:COOKIE_SECURE = 'false'
-            $env:PUBLIC_RATE_LIMIT = '500'
-            $env:DEMO_AGENT_USERNAME = $dotenv['DEMO_AGENT_USERNAME']
-            $env:DEMO_AGENT_PASSWORD = $dotenv['DEMO_AGENT_PASSWORD']
-            $stdout = Join-Path $env:RUNNER_TEMP 'cehpoint-clean-install-stdout.log'
-            $stderr = Join-Path $env:RUNNER_TEMP 'cehpoint-clean-install-stderr.log'
-            $server = Start-Process -FilePath $python -ArgumentList @('-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8768') -WorkingDirectory $project -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-            $ready = $false
-            for ($attempt = 0; $attempt -lt 45; $attempt++) {
-              if ($server.HasExited) { throw "The clean-install server exited. $((Get-Content $stderr -Raw -ErrorAction SilentlyContinue) -join '')" }
-              try {
-                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8768/health' -TimeoutSec 5
-                if ($health.status -eq 'ok' -and $health.sample_tickets -eq 600) { $ready = $true; break }
-              } catch { Start-Sleep -Seconds 2 }
-            }
-            if (-not $ready) { throw "Clean-install health check did not become ready with 600 sample tickets." }
-            $home = Invoke-WebRequest -Uri 'http://127.0.0.1:8768/' -TimeoutSec 10
-            if ($home.StatusCode -ne 200) { throw "Public helpdesk page did not return HTTP 200." }
-            $ticketBody = @{customer_name='CI Reviewer'; customer_email='reviewer@example.test'; subject='Invoice help'; body='I need help with my invoice.'} | ConvertTo-Json -Compress
-            $ticket = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8768/api/tickets/import' -ContentType 'application/json' -Body $ticketBody -TimeoutSec 10
-            if (-not $ticket.ticket_number) { throw "The clean-install JSON intake did not return a ticket number." }
-            $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-            Invoke-WebRequest -Method Post -Uri 'http://127.0.0.1:8768/login' -Body @{username=$env:DEMO_AGENT_USERNAME; password=$env:DEMO_AGENT_PASSWORD} -WebSession $session -MaximumRedirection 5 -TimeoutSec 10 | Out-Null
-            $workspace = Invoke-WebRequest -Uri 'http://127.0.0.1:8768/agent' -WebSession $session -TimeoutSec 10
-            if ($workspace.StatusCode -ne 200) { throw "The clean-install agent workspace did not return HTTP 200." }
-            Write-Host "CLEAN_INSTALL_PASS: extracted ZIP installed; $($health.sample_tickets) samples loaded; public form, JSON ticket import, agent login and workspace passed."
-          }
-          finally {
-            if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
-            Pop-Location
-          }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_release.ps1 -ArchivePath $archive.FullName -WorkingRoot $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw "Clean extracted-release installation or smoke verification failed." }
 
       - name: Upload submission ZIP
         uses: actions/upload-artifact@v4
