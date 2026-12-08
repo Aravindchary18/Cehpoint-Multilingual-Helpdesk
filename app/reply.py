@@ -133,7 +133,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                     })
                     continue
                 raise ReplyProviderError(
-                    "The model draft was truncated after 3 generation attempts; generate it again or write it manually."
+                    "The model draft was truncated at its token limit after 3 generation attempts; generate it again or write it manually."
                 )
         except (KeyError, IndexError, TypeError, AttributeError) as exc:
             raise ReplyProviderError("The model endpoint response did not contain a chat reply.") from exc
