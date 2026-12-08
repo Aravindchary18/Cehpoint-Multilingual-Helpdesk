@@ -1,0 +1,51 @@
+name: Build clean Windows submission ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "VERSION"
+      - "ASSESSMENT_*.md"
+      - "REPLY_DRAFT_VALIDATION_REPORT.md"
+      - "app/**"
+      - "config/**"
+      - "data/synthetic_tickets.jsonl"
+      - "tests/**"
+      - "scripts/**"
+      - "requirements.txt"
+      - ".env.example"
+      - ".github/workflows/release-zip.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-release-zip:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build and verify the clean source ZIP
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_release.ps1 -OutputDirectory "$env:GITHUB_WORKSPACE\release-output"
+          if ($LASTEXITCODE -ne 0) { throw "Clean ZIP creation or integrity verification failed." }
+          Get-ChildItem "$env:GITHUB_WORKSPACE\release-output" -Filter *.zip | Format-Table Name,Length
+
+      - name: Upload submission ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cehpoint-multilingual-helpdesk-submission
+          path: release-output/*.zip
+          if-no-files-found: error
+          retention-days: 30
