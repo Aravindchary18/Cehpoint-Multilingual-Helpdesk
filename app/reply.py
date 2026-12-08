@@ -44,6 +44,8 @@ def _draft_requests_sensitive_info(text: str) -> bool:
         r"(?:password|one[- ]time (?:password|code)|\botp\b|\bcvv\b|\bcvc\b|"
         r"\bpin\b|security answers?|full (?:payment )?card number|card number|"
         r"bank account number|account number|card details|payment card details|last (?:four|4) digits of (?:the )?card|"
+        r"अकाउंट नंबर|बैंक अकाउंट|बैंक खाते? (?:का )?नंबर|खाता(?: का)?\s*नंबर|"
+        r"অ্যাকাউন্ট(?:ের)?\s*নম্বর|ব্যাংক(?:ের)?\s*(?:অ্যাকাউন্ট|হিসাব)\s*নম্বর|"
         r"कार्ड(?: का)?\s*नंबर|क्रेडिट कार्ड|डेबिट कार्ड|"
         r"ओटीपी|पासवर्ड|पिन|सीवीवी|কার্ড(?:ের)?\s*নম্বর|ক্রেডিট কার্ড|ডেবিট কার্ড|"
         r"ওটিপি|পাসওয়ার্ড|পিন|সিভিভি)",
