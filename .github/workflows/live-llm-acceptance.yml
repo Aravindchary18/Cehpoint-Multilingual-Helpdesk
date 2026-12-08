@@ -7,6 +7,7 @@ on:
     paths:
       - "app/**"
       - "data/**"
+      - "tests/**"
       - "requirements.txt"
       - "scripts/validate_live_replies.py"
       - ".github/workflows/live-llm-acceptance.yml"
@@ -14,6 +15,7 @@ on:
     paths:
       - "app/**"
       - "data/**"
+      - "tests/**"
       - "requirements.txt"
       - "scripts/validate_live_replies.py"
       - ".github/workflows/live-llm-acceptance.yml"
