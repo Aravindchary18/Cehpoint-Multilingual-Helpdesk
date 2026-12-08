@@ -291,7 +291,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                     f"The model repeatedly requested or asserted {reason}; the safe fallback failed validation."
                 )
             raise ReplySafetyFallback(
-                f"The model's unsafe reply was blocked. A safe editable {language} template is shown instead; "
+                f"Unsafe model output was blocked. A safe editable {language} template is shown instead; "
                 "review it before adding it to the ticket thread.",
                 fallback,
             )
