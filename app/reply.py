@@ -77,7 +77,9 @@ def _draft_claims_unverified_action(text: str) -> bool:
         r"\bwe acknowledge\b",
         r"\byour\s+(?:payment|refund|invoice|account|issue|case).{0,70}\b(?:has been|was|is now|is already)\s+(?:processed|received|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|successful|settled|ready)\b",
         r"(?:हमने|हम).{0,50}(?:पुष्टि की|सत्यापित किया|रिफंड कर दिया|भुगतान कर दिया|जारी कर दिया|भेज दिया|ठीक कर दिया|सुरक्षित कर दिया|स्वीकार किया)",
+        r"(?:आपका|आपकी|आपके).{0,60}(?:भुगतान|रिफंड|रसीद|बिल|खाता).{0,40}(?:हो गया|भेज दिया गया|जारी किया गया|पूरा हुआ|सफल)",
         r"(?:আমরা|আমাদের দল).{0,60}(?:নিশ্চিত করেছি|যাচাই করেছি|রিফান্ড করেছি|পাঠানো হয়েছে|সম্পন্ন হয়েছে|সমাধান করেছি|স্বীকার করি|সুরক্ষিত করেছি)",
+        r"আপনার.{0,60}(?:রিফান্ড|পেমেন্ট|ইনভয়েস|বিল|অ্যাকাউন্ট).{0,40}(?:পাঠানো হয়েছে|প্রক্রিয়া হয়েছে|সম্পন্ন হয়েছে|সফল হয়েছে|সমাধান হয়েছে|সুরক্ষিত হয়েছে)",
     )
     return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
 
