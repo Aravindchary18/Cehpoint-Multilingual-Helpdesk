@@ -4,8 +4,14 @@ import argparse
 import json
 import os
 import tempfile
+import sys
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 
 class ReplyTextareaParser(HTMLParser):
@@ -111,7 +117,7 @@ def _edit_and_persist_reply(client, ticket_number: str, draft: str, language: st
             f"{response.status_code} {response.text[:400]}"
         )
     detail = client.get(f"/tickets/{ticket_number}")
-    if detail.status_code != 200 or edited not in detail.text:
+    if detail.status_code != 200 or edited not in unescape(detail.text):
         raise RuntimeError(f"Edited reply was not persisted in the ticket thread for {ticket_number}.")
     print(f"EDIT_SAVE_PASS {ticket_number}")
 
