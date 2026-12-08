@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app.operations import sla_due
-from app.reply import ReplyProviderError, _draft_requests_sensitive_info, draft_reply
+from app.reply import ReplyProviderError, _draft_claims_unverified_action, _draft_requests_sensitive_info, draft_reply
 
 
 class FakeResponse:
@@ -225,6 +225,38 @@ def test_reply_guard_detects_sensitive_detail_requests(unsafe):
 )
 def test_reply_guard_allows_warnings_against_sharing_secrets(safe_warning):
     assert not _draft_requests_sensitive_info(safe_warning)
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "We’ve confirmed your payment was processed.",
+        "Your refund has been issued.",
+        "हमने आपका रिफंड भेज दिया है।",
+        "बिल की राशि सही कर दी गई है। हमने पुष्टि की है।",
+        "বিলের পরিমাণ ভুল হওয়ার কথা আমরা স্বীকার করি।",
+        "আপনার রিফান্ড পাঠানো হয়েছে।",
+    ],
+)
+def test_unverified_payment_or_resolution_claims_are_detected(claim):
+    assert _draft_claims_unverified_action(claim)
+
+
+def test_unverified_payment_confirmation_is_retried_and_not_returned(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "en", "script": "Latin", "category": "billing", "urgency": "normal",
+        "subject": "Invoice download", "body": "I paid yesterday but cannot download my invoice.",
+    }
+    unsafe = "We’ve confirmed your payment was processed. Your invoice is ready."
+    safe = "Please open the Billing section and check your recent transactions. If the invoice is still missing, share only the order or transaction reference and its date."
+    responses = [
+        FakeResponse({"choices": [{"message": {"content": unsafe}}]}),
+        FakeResponse({"choices": [{"message": {"content": safe}}]}),
+    ]
+    with patch("app.reply.urllib.request.urlopen", side_effect=responses) as provider:
+        assert draft_reply(ticket) == safe
+    assert provider.call_count == 2
 
 
 def test_sla_deadlines_follow_urgent_and_normal_targets():
