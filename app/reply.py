@@ -124,7 +124,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
         if not draft or len(draft) > 8000:
             raise ReplyProviderError("The model endpoint returned an empty or oversized draft.")
         if re.search(
-            r"\\[(?:customer|your name|agent|name)\\b|\\b(?:as an ai|here is the (?:draft|reply))\\b",
+            r"\[(?:customer|your name|agent|name)\b|\b(?:as an ai|here is the (?:draft|reply))\b",
             draft,
             re.IGNORECASE,
         ):
