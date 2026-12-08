@@ -12,6 +12,7 @@
     <section class="card reply-card"><p class="eyebrow">CUSTOMER REPLY</p><h2>Draft with the configured model</h2>
       <p class="help-text">The model draft is only a starting point. Review and edit it before adding it to the ticket thread. No email is sent by this assessment application.</p>
       {% if draft_error %}<div class="alert error" role="alert">{{ draft_error }}</div>{% endif %}
+      {% if draft_notice %}<p class="help-text" role="status">{{ draft_notice }}</p>{% endif %}
       <form method="post" action="/tickets/{{ ticket.ticket_number }}/draft"><button class="button secondary" type="submit">Generate reply draft</button></form>
       <form method="post" action="/tickets/{{ ticket.ticket_number }}/reply" class="stack-form">
         <label>Reply<textarea name="body" rows="6" maxlength="8000" required placeholder="Edit or write a reply in {{ ticket.language_name }}…">{{ draft or '' }}</textarea></label>
