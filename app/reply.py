@@ -75,7 +75,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
     prompt = (
         f"Ticket category: {ticket['category']}\nTicket urgency: {ticket['urgency']}\n"
         f"Original subject:\n{ticket['subject']}\n\nOriginal customer message:\n{ticket['body']}\n\n"
-        f"Earlier public conversation (if any):\n{prior}"
+        f"Earlier public conversation (if any):\n{prior}\n\n/no_think"
     )
     payload = json.dumps({
         "model": model,
