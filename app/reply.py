@@ -43,7 +43,8 @@ def _draft_requests_sensitive_info(text: str) -> bool:
     sensitive = re.compile(
         r"(?:password|one[- ]time (?:password|code)|\botp\b|\bcvv\b|\bcvc\b|"
         r"\bpin\b|security answers?|full (?:payment )?card number|card number|"
-        r"bank account number|कार्ड(?: का)?\s*नंबर|क्रेडिट कार्ड|डेबिट कार्ड|"
+        r"bank account number|account number|card details|payment card details|last (?:four|4) digits of (?:the )?card|"
+        r"कार्ड(?: का)?\s*नंबर|क्रेडिट कार्ड|डेबिट कार्ड|"
         r"ओटीपी|पासवर्ड|पिन|सीवीवी|কার্ড(?:ের)?\s*নম্বর|ক্রেডিট কার্ড|ডেবিট কার্ড|"
         r"ওটিপি|পাসওয়ার্ড|পিন|সিভিভি)",
         re.IGNORECASE,
@@ -59,7 +60,7 @@ def _draft_requests_sensitive_info(text: str) -> bool:
     negation = re.compile(
         r"(?:do not|don't|never|must not|avoid|do not share|কখনোই?\s+.{0,12}না|"
         r"শেয়ার করবেন না|দেবেন না|জানাবেন না|না\s+দিতে|"
-        r"नहीं|मत|कभी\s+भी\s+न)",
+        r"नहीं|मत|कभी\s+भी\s+न|न दें|ना दें|न बताएं|ना बताएं|न भेजें|ना भेजें|न साझा करें|ना साझा करें)",
         re.IGNORECASE,
     )
     for sentence in re.split(r"[.!?।॥;\n]+", text):
