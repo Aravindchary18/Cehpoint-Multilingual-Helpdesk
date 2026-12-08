@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Reports · Cehpoint Helpdesk{% endblock %}
+{% block content %}
+<div class="page-heading"><p class="eyebrow">REPORTS</p><h1>Support overview</h1><p class="muted">Volume includes the 600 labeled demonstration tickets and requests submitted by agents/customers. Response-time figures use actual first replies.</p></div>
+<section class="metric-grid">
+  <div class="metric-card"><small>Tickets in sample + live data</small><strong>{{ volume_language|sum(attribute='count') }}</strong></div>
+  <div class="metric-card"><small>Reroutes recorded</small><strong>{{ reroutes }}</strong></div>
+  <div class="metric-card"><small>Reviewed routing decisions</small><strong>{{ corrections }}</strong></div>
+  <div class="metric-card"><small>Routing accuracy from corrections</small><strong>{{ (accuracy|string ~ '%') if accuracy is not none else 'No corrections yet' }}</strong></div>
+  <div class="metric-card"><small>Tickets with a first response</small><strong>{{ response_count }}</strong></div>
+  <div class="metric-card"><small>Average first-response time</small><strong>{{ (average_minutes|string ~ ' min') if average_minutes is not none else 'No replies yet' }}</strong></div>
+</section>
+<section class="card section-card"><p class="eyebrow">LANGUAGE × CATEGORY</p><h2>Ticket volume</h2>
+  {% if volume_matrix %}<div class="table-scroll"><table><thead><tr><th>Language</th>{% for category in categories %}<th>{{ category|title }}</th>{% endfor %}<th>Total</th></tr></thead><tbody>
+  {% for code,name in languages.items() %}<tr><th>{{ name }}</th>{% for category in categories %}<td>{{ volume_matrix|selectattr('language','equalto',code)|selectattr('category','equalto',category)|map(attribute='count')|sum }}</td>{% endfor %}<td>{{ volume_matrix|selectattr('language','equalto',code)|map(attribute='count')|sum }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state"><h2>No tickets yet</h2><p>Volume reports will populate when tickets are received.</p></div>{% endif %}
+</section>
+<section class="two-column-report">
+  <div class="card section-card"><p class="eyebrow">ROUTING FEEDBACK</p><h2>Accuracy definition</h2><p>Accuracy is the share of agent-reviewed corrections where the original category and queue matched the agent's corrected category and destination. Tickets that have not received agent feedback are not counted.</p><p class="muted">{{ corrections }} corrections reviewed · {{ reroutes }} reroutes audited</p></div>
+  <div class="card section-card"><p class="eyebrow">FIRST RESPONSE</p><h2>Response times by language</h2>
+    {% if per_language_response %}<ul class="simple-list">{% for item in per_language_response %}<li><span>{{ languages.get(item.language, item.language) }}</span><strong>{{ item.avg_minutes }} min avg · {{ item.responded }} replies</strong></li>{% endfor %}</ul>{% else %}<div class="empty-small">No customer replies have been added yet.</div>{% endif %}
+  </div>
+</section>
+<section class="card section-card"><p class="eyebrow">CLASSIFIER EVALUATION</p><h2>Held-out synthetic sample accuracy</h2><p>The generated accuracy report uses a stratified 20% holdout from the included 600-ticket corpus. Synthetic results are a reproducible baseline, not a claim of accuracy on real customer traffic.</p><a class="button secondary" href="/artifacts/accuracy_report.md">Open evaluation report</a></section>
+{% endblock %}
+

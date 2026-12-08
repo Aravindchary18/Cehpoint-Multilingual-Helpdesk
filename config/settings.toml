@@ -1,0 +1,16 @@
+[classification]
+confidence_threshold = 0.62
+
+[sla_hours]
+urgent = 1
+normal = 24
+
+[llm]
+# The environment variables in .env override these endpoint settings.
+base_url = "http://localhost:11434/v1"
+model = "llama3.2"
+timeout_seconds = 25
+
+[queues]
+triage = "Triage"
+

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.ticket_number }} · Cehpoint Helpdesk{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="/agent">← Ticket queues</a></div>
+<div class="page-heading split-heading"><div><p class="eyebrow">{{ ticket.ticket_number }}{% if ticket.is_sample %} · INCLUDED SAMPLE{% endif %}</p><h1>{{ ticket.subject }}</h1><p class="muted">{{ ticket.customer_name }} · {{ ticket.customer_email }} · opened {{ ticket.created_at[:16] }} UTC</p></div><span class="badge {{ 'danger' if ticket.urgency == 'urgent' else 'neutral' }} large-badge">{{ ticket.urgency|title }}</span></div>
+<div class="ticket-layout">
+  <section class="main-column">
+    <article class="card thread-card"><div class="section-title"><div><p class="eyebrow">TICKET THREAD</p><h2>Conversation</h2></div><span class="badge neutral">{{ ticket.status|replace('_',' ')|title }}</span></div>
+      {% for message in messages %}<div class="message {{ 'internal-message' if message.visibility == 'internal' else '' }}"><div class="message-meta"><strong>{{ message.author }}</strong><span>{{ message.visibility|title }} · {{ message.created_at[:16] }} UTC</span></div><div class="message-body">{{ message.body }}</div></div>{% endfor %}
+      {% if not messages %}<p class="muted">No messages in this ticket yet.</p>{% endif %}
+    </article>
+    <section class="card reply-card"><p class="eyebrow">CUSTOMER REPLY</p><h2>Draft with the configured model</h2>
+      <p class="help-text">The model draft is only a starting point. Review and edit it before adding it to the ticket thread. No email is sent by this assessment application.</p>
+      {% if draft_error %}<div class="alert error" role="alert">{{ draft_error }}</div>{% endif %}
+      <form method="post" action="/tickets/{{ ticket.ticket_number }}/draft"><button class="button secondary" type="submit">Generate reply draft</button></form>
+      <form method="post" action="/tickets/{{ ticket.ticket_number }}/reply" class="stack-form">
+        <label>Reply<textarea name="body" rows="6" maxlength="8000" required placeholder="Edit or write a reply in {{ ticket.language_name }}…">{{ draft or '' }}</textarea></label>
+        <button class="button primary" type="submit">Add reply to ticket thread</button>
+      </form>
+    </section>
+    <section class="card reply-card"><p class="eyebrow">PRIVATE TO AGENTS</p><h2>Internal note</h2>
+      <form method="post" action="/tickets/{{ ticket.ticket_number }}/notes" class="stack-form"><label>Note<textarea name="body" rows="3" maxlength="5000" required placeholder="Add context for the support team…"></textarea></label><button class="button secondary" type="submit">Add internal note</button></form>
+    </section>
+  </section>
+  <aside class="side-column">
+    <section class="card detail-card"><p class="eyebrow">CLASSIFICATION</p><dl class="details-list">
+      <dt>Language</dt><dd>{{ ticket.language_name }}</dd><dt>Script</dt><dd>{{ ticket.script }}</dd>
+      <dt>Category</dt><dd>{{ ticket.category|title }}</dd><dt>Urgency</dt><dd>{{ ticket.urgency|title }}</dd>
+      <dt>Language confidence</dt><dd>{{ ticket.language_confidence_pct }}%</dd><dt>Category confidence</dt><dd>{{ ticket.category_confidence_pct }}%</dd>
+      <dt>Urgency confidence</dt><dd>{{ ticket.urgency_confidence_pct }}%</dd><dt>Source</dt><dd>{{ 'Synthetic sample' if ticket.is_sample else ticket.source|title }}</dd>
+      <dt>Queue</dt><dd>{{ ticket.queue_name }}</dd><dt>SLA timer</dt><dd data-countdown="{{ ticket.sla_due_at }}" data-overdue="{{ 'true' if ticket.sla_overdue else 'false' }}" class="{{ 'urgent-text' if ticket.sla_overdue else '' }}">{{ 'Overdue' if ticket.sla_overdue else 'Time remaining' }}</dd>
+    </dl>
+    <form method="post" action="/tickets/{{ ticket.ticket_number }}/status" class="stack-form compact-form"><label>Update status<select name="status">{% for status in statuses %}<option value="{{ status }}" {{ 'selected' if ticket.status == status else '' }}>{{ status|replace('_',' ')|title }}</option>{% endfor %}</select></label><button class="button secondary" type="submit">Save status</button></form>
+    </section>
+    <section class="card detail-card"><p class="eyebrow">ROUTING FEEDBACK</p><h2>Correct or reroute</h2><p class="help-text">Saving records your correction for the routing accuracy report and ticket history.</p>
+      <form method="post" action="/tickets/{{ ticket.ticket_number }}/reroute" class="stack-form compact-form">
+        <label>Correct category<select name="corrected_category">{% for category in categories %}<option value="{{ category }}" {{ 'selected' if ticket.category == category else '' }}>{{ category|title }}</option>{% endfor %}</select></label>
+        <label>Destination queue<select name="queue_target">{% for queue in queues %}<option value="{{ queue.id }}" {{ 'selected' if ticket.queue_id == queue.id else '' }}>{{ queue.name }}</option>{% endfor %}</select></label>
+        <button class="button secondary" type="submit">Save correction</button>
+      </form>
+    </section>
+    <section class="card detail-card"><p class="eyebrow">HISTORY</p><h2>Ticket activity</h2>
+      {% if events %}<ul class="activity-list">{% for event in events %}<li><strong>{{ event.action|replace('_',' ')|title }}</strong><small>{{ event.actor_name or 'System' }} · {{ event.created_at[:16] }} UTC</small>{% if event.from_queue or event.to_queue %}<span>{{ event.from_queue or 'New' }} → {{ event.to_queue or 'Unassigned' }}</span>{% endif %}{% if event.details %}<span>{{ event.details }}</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">No history recorded.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
+

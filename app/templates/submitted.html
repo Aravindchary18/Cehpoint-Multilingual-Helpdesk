@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Ticket created · Cehpoint Helpdesk{% endblock %}
+{% block content %}
+<section class="card confirmation">
+  <div class="success-icon">✓</div>
+  <p class="eyebrow">REQUEST RECEIVED</p>
+  <h1>Your ticket is in the queue</h1>
+  <p class="lead">Keep this number for your records:</p>
+  <div class="ticket-number">{{ result.ticket_number }}</div>
+  <div class="result-grid">
+    <div><small>Language / script</small><strong>{{ result.language_name }} · {{ result.script }}</strong></div>
+    <div><small>Category</small><strong>{{ result.category|title }}</strong></div>
+    <div><small>Urgency</small><strong class="{{ 'urgent-text' if result.urgency == 'urgent' else '' }}">{{ result.urgency|title }}</strong></div>
+    <div><small>Assigned queue</small><strong>{{ result.queue }}</strong></div>
+  </div>
+  <p class="help-text">Confidence · language {{ (result.language_confidence * 100)|round|int }}% · category {{ (result.category_confidence * 100)|round|int }}% · urgency {{ (result.urgency_confidence * 100)|round|int }}%. A support agent may correct the classification or route.</p>
+  <a class="button secondary" href="/">Submit another request</a>
+</section>
+{% endblock %}
+

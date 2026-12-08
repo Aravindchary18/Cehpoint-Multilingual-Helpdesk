@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Admin settings · Cehpoint Helpdesk{% endblock %}
+{% block content %}
+<div class="page-heading"><p class="eyebrow">ADMINISTRATION</p><h1>Routing and access</h1><p class="muted">Adjust category destinations and the confidence threshold used for triage.</p></div>
+<section class="card section-card"><div class="section-title"><div><p class="eyebrow">ROUTING</p><h2>Category rules</h2></div></div>
+  <div class="rule-grid">{% for rule in rules %}<form class="rule-card" method="post" action="/admin/rules/{{ rule.category }}">
+    <div><strong>{{ rule.category|title }}</strong><small>Send matching requests to a queue</small></div>
+    <label>Queue<select name="queue_target">{% for queue in queues %}<option value="{{ queue.id }}" {{ 'selected' if rule.queue_id == queue.id else '' }}>{{ queue.name }}</option>{% endfor %}</select></label>
+    <label class="check-label"><input type="checkbox" name="enabled" value="true" {{ 'checked' if rule.enabled else '' }}> Rule active</label>
+    <button class="button secondary" type="submit">Save rule</button>
+  </form>{% endfor %}</div>
+</section>
+<section class="card section-card"><p class="eyebrow">TRIAGE</p><h2>Low-confidence threshold</h2><p class="help-text">Tickets with language or category confidence below this threshold are sent to Triage because those signals determine routing.</p>
+  <form method="post" action="/admin/confidence" class="inline-settings"><label>Threshold (0–1)<input name="threshold" type="number" min="0" max="1" step="0.01" value="{{ threshold }}" required></label><button class="button secondary" type="submit">Save threshold</button></form>
+</section>
+<section class="card section-card"><p class="eyebrow">AGENT ACCOUNTS</p><h2>Users and roles</h2>
+  <div class="table-scroll"><table><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Active</th></tr></thead><tbody>{% for account in users %}<tr><td>{{ account.username }}</td><td>{{ account.display_name }}</td><td>{{ account.role|title }}</td><td>{{ 'Yes' if account.active else 'No' }}</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" action="/admin/users" class="user-create-grid"><label>Username<input name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_.-]+"></label><label>Display name<input name="display_name" required maxlength="80"></label><label>Temporary password<input name="password" type="password" required minlength="12" autocomplete="new-password"></label><label>Role<select name="role"><option value="agent">Agent</option><option value="admin">Admin</option></select></label><button class="button primary" type="submit">Create account</button></form>
+</section>
+<section class="card section-card"><p class="eyebrow">MODEL ENDPOINT</p><h2>Reply drafting configuration</h2><p class="help-text">The endpoint and model are read from <code>.env</code> or <code>config/settings.toml</code>. Credentials are never shown here. Restart the server after changing configuration. The endpoint must provide an OpenAI-compatible chat completions API.</p></section>
+{% endblock %}
+

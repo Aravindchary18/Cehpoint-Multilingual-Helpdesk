@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Contact support · Cehpoint Helpdesk{% endblock %}
+{% block content %}
+<section class="hero-grid">
+  <div class="hero-copy">
+    <p class="eyebrow">CUSTOMER SUPPORT</p>
+    <h1>How can we help?</h1>
+    <p class="lead">Send your request in English, हिंदी, বাংলা, Hinglish or Banglish. The support team will review it and route it to the right queue.</p>
+    <div class="language-pills"><span>English</span><span>हिन्दी</span><span>বাংলা</span><span>Romanised text supported</span></div>
+    <div class="privacy-note"><strong>What happens next?</strong><br>We detect the language, topic and urgency, then create a ticket for the support team. You’ll receive a ticket number on this page.</div>
+  </div>
+  <form class="card form-card" action="/tickets" method="post">
+    <h2>Submit a support request</h2>
+    <label>Your name<input name="customer_name" required maxlength="120" value="{{ customer_name or '' }}" autocomplete="name"></label>
+    <label>Email address<input name="customer_email" type="email" required maxlength="254" value="{{ customer_email or '' }}" autocomplete="email"></label>
+    <label>Subject<input name="subject" required maxlength="180" value="{{ subject or '' }}"></label>
+    <label>How can we help?<textarea name="message" required maxlength="5000" rows="7" placeholder="Describe the issue in your preferred language…">{{ message or '' }}</textarea></label>
+    <p class="help-text">Please don’t include passwords, OTPs or payment-card details. Maximum message length: 5,000 characters.</p>
+    <button class="button primary full" type="submit">Create ticket</button>
+  </form>
+</section>
+<section class="below-hero">
+  <div><span class="icon-box">01</span><h3>Write naturally</h3><p>Use Hindi, Bangla or English, including romanised Hinglish and Banglish.</p></div>
+  <div><span class="icon-box">02</span><h3>Get a ticket number</h3><p>Your request is saved with its language, category, urgency and assigned queue.</p></div>
+  <div><span class="icon-box">03</span><h3>Agent review</h3><p>A support agent can update the ticket, add private notes and draft a reply.</p></div>
+</section>
+<p class="api-hint">For system imports, send JSON to <code>POST /api/tickets/import</code>. <a href="/docs">API reference</a></p>
+{% endblock %}
+

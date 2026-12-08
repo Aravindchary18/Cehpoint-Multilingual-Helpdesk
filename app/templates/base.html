@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cehpoint Helpdesk{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">C</span><span>Cehpoint <small>Helpdesk</small></span></a>
+    <nav aria-label="Main navigation">
+      {% if user %}
+        <a href="/agent">Workspace</a><a href="/reports">Reports</a>
+        {% if user.role == 'admin' %}<a href="/admin/rules">Admin</a>{% endif %}
+        <span class="user-label">{{ user.display_name }} · {{ user.role }}</span>
+        <form class="inline-form" action="/logout" method="post"><button class="link-button" type="submit">Sign out</button></form>
+      {% else %}
+        <a href="/login">Agent sign in</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="page">
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    {% if notice %}<div class="alert success" role="status">{{ notice }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">Hindi · বাংলা · English support intake <span>Local helpdesk workspace</span></footer>
+</body>
+</html>
+

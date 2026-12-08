@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Workspace · Cehpoint Helpdesk{% endblock %}
+{% block content %}
+<div class="page-heading split-heading"><div><p class="eyebrow">AGENT WORKSPACE</p><h1>Ticket queues</h1><p class="muted">Review requests, correct routing and keep customers informed.</p></div><a href="/" class="button secondary">Open public form</a></div>
+<section class="queue-strip">
+  {% for queue in queues %}<a class="queue-card" href="/agent?queue={{ queue.id }}"><span>{{ queue.name }}</span><strong>{{ counts.get(queue.name, 0) }}</strong></a>{% endfor %}
+</section>
+<section class="card table-card">
+  <form class="filter-row" method="get" action="/agent">
+    <select name="queue"><option value="">All queues</option>{% for item in queues %}<option value="{{ item.id }}" {{ 'selected' if selected_queue|string == item.id|string else '' }}>{{ item.name }}</option>{% endfor %}</select>
+    <select name="status"><option value="">All statuses</option>{% for item in statuses %}<option value="{{ item }}" {{ 'selected' if selected_status == item else '' }}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select>
+    <select name="language"><option value="">All languages</option>{% for code,name in languages.items() %}<option value="{{ code }}" {{ 'selected' if selected_language == code else '' }}>{{ name }}</option>{% endfor %}</select>
+    <input type="search" name="q" value="{{ search }}" placeholder="Ticket, subject or email">
+    <button class="button secondary" type="submit">Filter</button>
+  </form>
+  {% if tickets %}
+  <div class="table-scroll"><table><thead><tr><th>Ticket</th><th>Request</th><th>Language</th><th>Category</th><th>Urgency</th><th>Queue</th><th>Status</th><th>SLA</th></tr></thead><tbody>
+    {% for ticket in tickets %}<tr>
+      <td><a class="ticket-link" href="/tickets/{{ ticket.ticket_number }}">{{ ticket.ticket_number }}</a><small>{{ ticket.created_at[:16] }} UTC</small></td>
+      <td><a class="subject-link" href="/tickets/{{ ticket.ticket_number }}">{{ ticket.subject }}</a><small>{{ ticket.customer_name }}</small></td>
+      <td>{{ ticket.language_name }}<small>{{ ticket.script }}</small></td>
+      <td>{{ ticket.category|title }}<small>{{ ticket.confidence_pct }}% confidence</small></td>
+      <td><span class="badge {{ 'danger' if ticket.urgency == 'urgent' else 'neutral' }}">{{ ticket.urgency|title }}</span></td>
+      <td>{{ ticket.queue_name }}</td><td>{{ ticket.status|replace('_',' ')|title }}</td>
+      <td><span data-countdown="{{ ticket.sla_due_at }}" data-overdue="{{ 'true' if ticket.sla_overdue else 'false' }}" class="{{ 'urgent-text' if ticket.sla_overdue else '' }}">{{ 'Overdue' if ticket.sla_overdue else 'Time remaining' }}</span></td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  <p class="table-foot">Showing up to 200 tickets, urgent items first. Included synthetic tickets are marked in each ticket.</p>
+  {% else %}<div class="empty-state"><div class="empty-icon">⌕</div><h2>No tickets match these filters</h2><p>Try another queue or remove one of the filters.</p><a href="/agent" class="button secondary">Clear filters</a></div>{% endif %}
+</section>
+{% endblock %}
+
