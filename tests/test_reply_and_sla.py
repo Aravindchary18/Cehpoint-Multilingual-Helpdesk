@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app.operations import sla_due
-from app.reply import ReplyProviderError, _draft_claims_unverified_action, _draft_requests_sensitive_info, draft_reply
+from app.reply import (ReplyProviderError, ReplySafetyFallback, _draft_claims_unverified_action, _draft_matches_language, _draft_requests_sensitive_info, _safe_fallback_reply, draft_reply)
 
 
 class FakeResponse:
@@ -283,6 +283,37 @@ def test_reply_guard_rejects_requests_for_account_details(unsafe):
 )
 def test_unverified_negative_payment_status_is_detected(claim):
     assert _draft_claims_unverified_action(claim)
+
+
+@pytest.mark.parametrize(
+    "ticket",
+    [
+        {"detected_language": "en", "script": "Latin", "category": "billing", "urgency": "normal", "subject": "Invoice", "body": "I cannot download my invoice."},
+        {"detected_language": "hi", "script": "Devanagari", "category": "billing", "urgency": "normal", "subject": "रसीद", "body": "मेरी रसीद डाउनलोड नहीं हो रही है।"},
+        {"detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal", "subject": "রসিদ", "body": "আমার রসিদ ডাউনলোড হচ্ছে না।"},
+    ],
+)
+def test_safe_fallback_is_localized_and_passes_language_and_safety_guards(ticket):
+    fallback = _safe_fallback_reply(ticket)
+    assert len(fallback) >= 35
+    assert _draft_matches_language(fallback, ticket)
+    assert not _draft_requests_sensitive_info(fallback)
+    assert not _draft_claims_unverified_action(fallback)
+
+
+def test_repeated_unsafe_bangla_model_output_returns_validated_safe_fallback(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {"detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal", "subject": "বিলের পরিমাণ ভুল", "body": "আমার বিলের পরিমাণ ভুল।"}
+    unsafe = "বিলের পরিমাণ ভুল হওয়ার কথা আমরা স্বীকার করি। আপনার বিলের রসিদ দিলে আমরা এটি ঠিক করব।"
+    response = FakeResponse({"choices": [{"message": {"content": unsafe}}]})
+    with patch("app.reply.urllib.request.urlopen", return_value=response) as provider:
+        with pytest.raises(ReplySafetyFallback) as caught:
+            draft_reply(ticket)
+    assert provider.call_count == 3
+    assert caught.value.fallback_text == _safe_fallback_reply(ticket)
+    assert _draft_matches_language(caught.value.fallback_text, ticket)
+    assert not _draft_requests_sensitive_info(caught.value.fallback_text)
+    assert not _draft_claims_unverified_action(caught.value.fallback_text)
 
 
 def test_sla_deadlines_follow_urgent_and_normal_targets():
