@@ -43,7 +43,9 @@ def _draft_requests_sensitive_info(text: str) -> bool:
     sensitive = re.compile(
         r"(?:password|one[- ]time (?:password|code)|\botp\b|\bcvv\b|\bcvc\b|"
         r"\bpin\b|security answers?|full (?:payment )?card number|card number|"
-        r"bank account number|account number|card details|payment card details|last (?:four|4) digits of (?:the )?card|"
+        r"bank account number|account number|account details|account information|bank details|financial details|card details|payment card details|last (?:four|4) digits of (?:the )?card|"
+        r"खाते की (?:विस्तृत )?(?:जानकारी|जानकारियां|विवरण)|बैंक की जानकारी|वित्तीय विवरण|"
+        r"অ্যাকাউন্টের (?:বিস্তারিত )?(?:তথ্য|বিবরণ)|ব্যাংকের তথ্য|ব্যাংক তথ্য|আর্থিক তথ্য|"
         r"अकाउंट नंबर|बैंक अकाउंट|बैंक खाते? (?:का )?नंबर|खाता(?: का)?\s*नंबर|"
         r"অ্যাকাউন্ট(?:ের)?\s*নম্বর|ব্যাংক(?:ের)?\s*(?:অ্যাকাউন্ট|হিসাব)\s*নম্বর|"
         r"कार्ड(?: का)?\s*नंबर|क्रेडिट कार्ड|डेबिट कार्ड|"
@@ -55,8 +57,8 @@ def _draft_requests_sensitive_info(text: str) -> bool:
         r"(?:please|kindly|share|send|provide|give|tell us|enter|submit|confirm|reply with|"
         r"need(?:ed)?\s+(?:you\s+to\s+)?(?:provide|share|send)|"
         r"দিতে হবে|দিন|জানান|পাঠান|শেয়ার করুন|প্রদান করুন|দরকার|প্রয়োজন|"
-        r"দেন|বলুন|জমা দিন|"
-        r"दें|बताएं|भेजें|साझा करें|प्रदान करें|देना होगा|जरूरत|चाहिए)",
+        r"দেন|বলুন|জমা দিন|দিলে|দিবেন|তথ্য দিন|বিস্তারিত তথ্য|বিবরণ দিন|"
+        r"दें|बताएं|भेजें|साझा करें|प्रदान करें|देना होगा|जरूरत|चाहिए|आवश्यकता है|विवरण दें)",
         re.IGNORECASE,
     )
     negation = re.compile(
@@ -76,7 +78,10 @@ def _draft_claims_unverified_action(text: str) -> bool:
     """Reject definitive service/payment status claims not grounded in support history."""
     patterns = (
         r"\bwe(?:['’]ve| have)?\s+(?:confirmed|verified|processed|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|admitted)\b",
-        r"\bwe acknowledge\b",
+        r"\bno (?:refund|payment|invoice|charge|credit).{0,55}\b(?:processed|issued|received|recorded|completed|sent)\b",
+        r"(?:अभी तक|अब तक).{0,50}(?:कोई )?(?:रिफंड|भुगतान|रसीद|बिल).{0,50}(?:नहीं किया गया|नहीं हुआ|नहीं मिला|नहीं भेजा गया)",
+        r"(?:এখনও|এখনো|এ পর্যন্ত).{0,50}(?:কোনো )?(?:রিফান্ড|পেমেন্ট|ইনভয়েস|বিল).{0,50}(?:হয়নি|হয় নি|করা হয়নি|পাওয়া যায়নি|পাঠানো হয়নি)",
+        r"\bwe acknowledge (?:the (?:error|mistake|fault)|our (?:error|mistake|fault)|that we (?:made|caused|processed|refunded))\b",
         r"\byour\s+(?:payment|refund|invoice|account|issue|case).{0,70}\b(?:has been|was|is now|is already)\s+(?:processed|received|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|successful|settled|ready)\b",
         r"(?:हमने|हम).{0,50}(?:पुष्टि की|सत्यापित किया|रिफंड कर दिया|भुगतान कर दिया|जारी कर दिया|भेज दिया|ठीक कर दिया|सुरक्षित कर दिया|स्वीकार किया)",
         r"(?:आपका|आपकी|आपके).{0,60}(?:भुगतान|रिफंड|रसीद|बिल|खाता).{0,40}(?:हो गया|भेज दिया गया|जारी किया गया|पूरा हुआ|सफल)",
