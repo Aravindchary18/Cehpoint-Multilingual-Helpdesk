@@ -68,7 +68,7 @@ Open PowerShell in the project directory, then run:
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-The script creates `.venv`, installs `requirements.txt`, and writes a fresh random `APP_SECRET_KEY` to `.env` if no `.env` exists. It does not overwrite an existing `.env`. On a clean computer, this is the complete dependency/configuration setup; no database command is needed. The first server start creates the SQLite schema and imports the 600 sample tickets.
+The script creates `.venv`, installs `requirements.txt`, and writes a fresh random `APP_SECRET_KEY` plus unique initial admin/agent passwords to `.env` if no `.env` exists. It does not overwrite an existing `.env`. On a clean computer, this is the complete dependency/configuration setup; no database command is needed. The first server start creates the SQLite schema and imports the 600 sample tickets.
 
 If your terminal is already an unrestricted PowerShell session, `& .\scripts\install.ps1` is equivalent.
 
