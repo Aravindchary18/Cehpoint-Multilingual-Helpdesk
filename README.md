@@ -95,14 +95,14 @@ The installer generates unique passwords for the initial `admin` and `agent` acc
 Install and start Ollama separately, download the recommended multilingual instruction model, then set the exact model name in `.env`:
 
 ```powershell
-ollama pull qwen3:4b-instruct
+ollama pull qwen3:4b
 ```
 
 The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
 
 ```dotenv
 LLM_BASE_URL=http://127.0.0.1:11434/v1
-LLM_MODEL=qwen3:4b-instruct
+LLM_MODEL=qwen3:4b
 LLM_API_KEY=
 LLM_TIMEOUT_SECONDS=180
 ```
@@ -221,7 +221,7 @@ The tests cover native and romanised language/script detection, Unicode preserva
 | pip cannot reach the package index | Check the network/proxy and retry the installer; it stops with a nonzero error and does not claim success. |
 | `APP_SECRET_KEY is missing` | Re-run the installer or set a random 32+ character value in `.env`, then restart. |
 | Port 8000 is already in use | Change `--port 8000` to another local port and open the matching URL. |
-| Reply draft says model unavailable | Confirm Ollama is running, run `ollama list`, and verify `qwen3:4b-instruct` is listed. If missing, run `ollama pull qwen3:4b-instruct`. Check that `LLM_BASE_URL` is `http://127.0.0.1:11434/v1`; restart the helpdesk after changing `.env`. |
+| Reply draft says model unavailable | Confirm Ollama is running, run `ollama list`, and verify `qwen3:4b` is listed. If missing, run `ollama pull qwen3:4b`. Check that `LLM_BASE_URL` is `http://127.0.0.1:11434/v1`; restart the helpdesk after changing `.env`. |
 | Reply draft fails the language check | Retry with a language-capable model or write/edit the reply manually. Drafts are never sent automatically. |
 | Ticket is in Triage | Review its language/category confidence and correct the category or destination in the ticket workspace; admins can adjust the threshold. |
 
