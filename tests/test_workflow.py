@@ -1,8 +1,10 @@
 import sqlite3
+from unittest.mock import patch
 
 import pytest
 
 from app.database import database_path, init_db
+from app.reply import ReplySafetyFallback
 from tests.conftest import sign_in
 
 
@@ -12,6 +14,22 @@ def test_database_startup_rejects_placeholder_agent_passwords(monkeypatch, tmp_p
     with pytest.raises(RuntimeError, match="unique DEMO_ADMIN_PASSWORD"):
         init_db(tmp_path / "must-not-initialize.sqlite3")
 
+
+def test_agent_sees_safe_editable_reply_when_model_output_is_blocked(client):
+    created = client.post("/api/tickets/import", json={
+        "customer_name": "Riya", "customer_email": "riya@example.test", "subject": "পেমেন্ট সমস্যা",
+        "body": "আমার টাকা কেটে গেছে কিন্তু রসিদ পাইনি",
+    }).json()
+    sign_in(client)
+    fallback = "আপনার সমস্যার জন্য দুঃখিত। অনুগ্রহ করে শুধু টিকিট বা লেনদেনের রেফারেন্স এবং তারিখ জানান। কার্ড নম্বর, PIN বা OTP কাউকে দেবেন না।"
+    notice = "The model's unsafe reply was blocked. A safe editable bn template is shown instead."
+    with patch("app.main.draft_reply", side_effect=ReplySafetyFallback(notice, fallback)):
+        response = client.post(f"/tickets/{created['ticket_number']}/draft")
+    assert response.status_code == 200
+    assert fallback in response.text
+    assert notice in response.text
+    assert 'role="status"' in response.text
+    assert 'role="alert"' not in response.text
 
 def test_agent_can_add_private_note_reply_and_status(client):
     created = client.post("/api/tickets/import", json={
