@@ -27,7 +27,7 @@ def test_agent_sees_safe_editable_reply_when_model_output_is_blocked(client):
         response = client.post(f"/tickets/{created['ticket_number']}/draft")
     assert response.status_code == 200
     assert fallback in response.text
-    assert notice in response.text
+    assert "safe editable Bangla template is shown instead" in response.text
     assert 'role="status"' in response.text
     assert 'role="alert"' not in response.text
 
