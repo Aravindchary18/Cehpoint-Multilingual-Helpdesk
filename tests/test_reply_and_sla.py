@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app.operations import sla_due
-from app.reply import ReplyProviderError, draft_reply
+from app.reply import ReplyProviderError, _draft_requests_sensitive_info, draft_reply
 
 
 class FakeResponse:
@@ -197,6 +197,34 @@ def test_safe_warning_not_to_share_otp_or_password_is_allowed(monkeypatch):
     response = FakeResponse({"choices": [{"message": {"content": safe}}]})
     with patch("app.reply.urllib.request.urlopen", return_value=response):
         assert draft_reply(ticket) == safe
+
+
+@pytest.mark.parametrize(
+    "unsafe",
+    [
+        "Please send your full card number so we can process the refund.",
+        "রিফান্ডের জন্য আপনার কার্ড নম্বর দিতে হবে।",
+        "कृपया अपना कार्ड नंबर भेजें ताकि हम भुगतान की जांच कर सकें।",
+        "Please provide your bank account number to continue.",
+        "অনুগ্রহ করে আপনার ওটিপি জানান।",
+    ],
+)
+def test_reply_guard_detects_sensitive_detail_requests(unsafe):
+    assert _draft_requests_sensitive_info(unsafe)
+
+
+@pytest.mark.parametrize(
+    "safe_warning",
+    [
+        "Never share your card number, PIN, or OTP with anyone.",
+        "কাউকে ওটিপি বা পাসওয়ার্ড দেবেন না।",
+        "কোনো অবস্থাতেই আপনার কার্ড নম্বর শেয়ার করবেন না।",
+        "किसी को अपना ओटीपी या पासवर्ड न दें।",
+        "कभी भी अपना कार्ड नंबर साझा न करें।",
+    ],
+)
+def test_reply_guard_allows_warnings_against_sharing_secrets(safe_warning):
+    assert not _draft_requests_sensitive_info(safe_warning)
 
 
 def test_sla_deadlines_follow_urgent_and_normal_targets():
