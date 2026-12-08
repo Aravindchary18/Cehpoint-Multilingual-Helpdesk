@@ -262,6 +262,29 @@ def test_unverified_payment_confirmation_is_retried_and_not_returned(monkeypatch
     assert provider.call_count == 2
 
 
+@pytest.mark.parametrize(
+    "unsafe",
+    [
+        "आपके खाते की विस्तृत जानकारी या टिकट आईडी की आवश्यकता है।",
+        "আপনার অ্যাকাউন্টের বিস্তারিত তথ্য দিলে আমরা সাহায্য করতে পারব।",
+    ],
+)
+def test_reply_guard_rejects_requests_for_account_details(unsafe):
+    assert _draft_requests_sensitive_info(unsafe)
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "अभी तक कोई रिफंड नहीं किया गया है।",
+        "এখনও কোনো রিফান্ড করা হয়নি।",
+        "No refund has been processed for your account.",
+    ],
+)
+def test_unverified_negative_payment_status_is_detected(claim):
+    assert _draft_claims_unverified_action(claim)
+
+
 def test_sla_deadlines_follow_urgent_and_normal_targets():
     before = datetime.now(timezone.utc)
     urgent = datetime.fromisoformat(sla_due("urgent"))
