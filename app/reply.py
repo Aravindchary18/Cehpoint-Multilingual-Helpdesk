@@ -231,8 +231,19 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                         ),
                     })
                     continue
-                raise ReplyProviderError(
-                    "The model draft was truncated at its token limit after 3 generation attempts; generate it again or write it manually."
+                fallback = _safe_fallback_reply(ticket)
+                if (
+                    not _draft_matches_language(fallback, ticket)
+                    or _draft_requests_sensitive_info(fallback)
+                    or _draft_claims_unverified_action(fallback)
+                ):
+                    raise ReplyProviderError(
+                        "The model draft was repeatedly truncated and the safe language-matched fallback failed validation."
+                    )
+                raise ReplySafetyFallback(
+                    f"The model draft was repeatedly truncated. A safe editable {language_name} template is shown instead; "
+                    "review it before adding it to the ticket thread.",
+                    fallback,
                 )
         except (KeyError, IndexError, TypeError, AttributeError) as exc:
             raise ReplyProviderError("The model endpoint response did not contain a chat reply.") from exc
