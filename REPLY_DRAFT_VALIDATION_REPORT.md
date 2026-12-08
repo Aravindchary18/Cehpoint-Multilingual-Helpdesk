@@ -34,6 +34,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** billing / normal → Billing
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -46,6 +47,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** billing / urgent → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -58,6 +60,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** account / normal → Account
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -70,6 +73,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** account / normal → Account
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -82,6 +86,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** technical / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -94,6 +99,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** billing / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -106,6 +112,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** security incident / urgent → Security
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -118,6 +125,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** other / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -130,6 +138,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** billing / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -142,6 +151,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Hindi / Devanagari (`hi`)
 - **Classification and route:** technical / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -154,6 +164,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** billing / normal → Billing
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -166,6 +177,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** billing / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -178,6 +190,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** account / normal → Account
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -190,6 +203,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** account / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -202,6 +216,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** technical / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -214,6 +229,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** billing / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -226,6 +242,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** security incident / urgent → Security
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -238,6 +255,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** account / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -250,6 +268,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** billing / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -262,6 +281,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Detected:** Bangla / Bengali (`bn`)
 - **Classification and route:** technical / normal → Triage
 - **Draft output:** None — the configured model returned HTTP 404 (not found).
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Requested language/script:** Not evaluable; no output.
 - **Issue relevance and professional wording:** Not evaluable; no output.
 - **No fabricated action / non-empty, complete output:** Not evaluable; no output.
@@ -275,6 +295,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Input:** I paid yesterday but cannot download my invoice. Please tell me how to get it.
 - **Detected/routed:** en / Latin; technical / normal → Triage
 - **Draft output:** None — the same model-not-found error was displayed.
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Frontend response:** The authenticated agent page returned HTTP 200 with an explicit provider error and an empty reply textarea.
 
 ### Hindi — CHP-2026-000625
@@ -283,6 +304,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Input:** कल भुगतान किया था, लेकिन रसीद डाउनलोड नहीं हो रही। कृपया बताएं कि रसीद कैसे मिलेगी।
 - **Detected/routed:** hi / Devanagari; billing / normal → Triage
 - **Draft output:** None — the same model-not-found error was displayed.
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Frontend response:** The authenticated agent page returned HTTP 200 with an explicit provider error and an empty reply textarea.
 
 ### Bangla — CHP-2026-000626
@@ -291,6 +313,7 @@ No response body exists for any case, so language/script correctness, relevance,
 - **Input:** গতকাল পেমেন্ট করেছি, কিন্তু ইনভয়েস ডাউনলোড করতে পারছি না। কীভাবে ইনভয়েস পাব জানাবেন?
 - **Detected/routed:** bn / Bengali; technical / normal → Triage
 - **Draft output:** None — the same model-not-found error was displayed.
+- **Provider response:** The configured model endpoint returned HTTP 404: model 'qwen3:4b-instruct' not found.
 - **Frontend response:** The authenticated agent page returned HTTP 200 with an explicit provider error and an empty reply textarea.
 
 ## Results and remaining blocker
