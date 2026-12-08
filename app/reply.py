@@ -73,7 +73,7 @@ def _draft_requests_sensitive_info(text: str) -> bool:
 def _draft_claims_unverified_action(text: str) -> bool:
     """Reject definitive service/payment status claims not grounded in support history."""
     patterns = (
-        r"\bwe(?:'ve| have)?\s+(?:confirmed|verified|processed|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|admitted)\b",
+        r"\bwe(?:['’]ve| have)?\s+(?:confirmed|verified|processed|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|admitted)\b",
         r"\bwe acknowledge\b",
         r"\byour\s+(?:payment|refund|invoice|account|issue|case).{0,70}\b(?:has been|was|is now|is already)\s+(?:processed|received|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|successful|settled|ready)\b",
         r"(?:हमने|हम).{0,50}(?:पुष्टि की|सत्यापित किया|रिफंड कर दिया|भुगतान कर दिया|जारी कर दिया|भेज दिया|ठीक कर दिया|सुरक्षित कर दिया|स्वीकार किया)",
