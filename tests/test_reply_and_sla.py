@@ -127,6 +127,24 @@ def test_wrong_language_draft_is_retried_and_corrected_reply_is_returned(monkeyp
     assert provider.call_count == 2
 
 
+def test_truncated_model_completion_is_retried_with_a_shorter_reply(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "পেমেন্টের রসিদ", "body": "আমার পেমেন্টের রসিদ দরকার",
+    }
+    partial = FakeResponse({"choices": [{
+        "finish_reason": "length",
+        "message": {"content": "আপনার পেমেন্টের রসিদ পেতে"},
+    }]})
+    complete_text = "পেমেন্টের রসিদ পেতে অনুগ্রহ করে লেনদেনের আইডি ও তারিখ জানান। আমরা আপনাকে সাহায্য করব।"
+    complete = FakeResponse({"choices": [{"finish_reason": "stop", "message": {"content": complete_text}}]})
+    with patch("app.reply.urllib.request.urlopen", side_effect=[partial, complete]) as provider:
+        result = draft_reply(ticket)
+    assert result == complete_text
+    assert provider.call_count == 2
+
+
 def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     ticket = {
