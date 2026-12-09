@@ -68,10 +68,10 @@ def _extract_customer_reply(content: str) -> str:
         # Reject unwrapped analysis instead of accidentally displaying it as a
         # customer reply when a model omits Qwen's special <think> delimiters.
         internal_reasoning = re.compile(
-            r"\\b(?:we are given|we are asked|the customer says|the customer mentioned|"
+            r"\b(?:we are given|we are asked|the customer says|the customer mentioned|"
             r"we need to|we must|we should|let me (?:think|check)|word count|"
             r"check constraints|proposed reply|final reply body|"
-            r"we are good|this is safe|the safest approach)\\b",
+            r"we are good|this is safe|the safest approach)\b",
             re.IGNORECASE,
         )
         if internal_reasoning.search(value):
