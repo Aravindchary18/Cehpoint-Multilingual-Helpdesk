@@ -41,7 +41,7 @@ Email-style JSON ────┘                   │
 - `app/classifier.py`: script detection, trained language/category/urgency pipelines and holdout evaluation.
 - `app/operations.py`: validation, routing, SLA calculation, ticket creation and sample seeding.
 - `app/database.py`: SQLite schema, transactional writes, seed users, queues and routing rules.
-- `app/reply.py`: configurable chat-completions client, local Ollama Qwen3 no-thinking setting (to preserve the output-token budget), language/script validation, and safety-checked editable fallback.
+- `app/reply.py`: configurable chat-completions client, local Qwen3 Instruct-2507 reply generation, language/script validation, and safety-checked editable fallback.
 - `app/templates/`, `app/static/`: server-rendered responsive UI.
 - `data/synthetic_tickets.jsonl`: 600 labeled, deterministic synthetic records.
 
@@ -58,7 +58,7 @@ Classifier results are measured on a stratified 20% holdout from the 600 synthet
 - Windows PowerShell 5.1+ or PowerShell 7.
 - Python 3.11 or later on `PATH`.
 - Internet access during first installation to fetch the pinned Python packages.
-- Optional, for reply drafting: a local Ollama service or another OpenAI-compatible chat-completions endpoint. The default points to Ollama at `http://127.0.0.1:11434/v1` with Qwen3 `qwen3:4b`; for this local Qwen3 model the application uses Ollama's native `/api/chat` endpoint with thinking disabled and a bounded reply budget. No external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
+- Optional, for reply drafting: a local Ollama service or another OpenAI-compatible chat-completions endpoint. The default points to Ollama at `http://127.0.0.1:11434/v1` with Qwen3 `qwen3:4b-instruct`; the application uses Ollama's native `/api/chat` endpoint with the non-thinking Qwen3 Instruct-2507 model and a bounded reply budget. No external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
 
 ## Install
 
@@ -84,7 +84,7 @@ The installer writes `.env` from `.env.example`. The main variables are:
 | `LLM_BASE_URL` | Base URL or full chat-completions URL for an OpenAI-compatible provider |
 | `LLM_MODEL` | Model identifier sent to that provider |
 | `LLM_API_KEY` | Optional bearer token; keep it in `.env`, never commit it |
-| `LLM_TIMEOUT_SECONDS` | Model request timeout; default `180` seconds to allow local model loading and generation |
+| `LLM_TIMEOUT_SECONDS` | Model request timeout; default `360` seconds to allow local model loading and generation |
 | `DEMO_ADMIN_USERNAME`, `DEMO_ADMIN_PASSWORD` | Initial local admin account, created only if missing |
 | `DEMO_AGENT_USERNAME`, `DEMO_AGENT_PASSWORD` | Initial local agent account, created only if missing |
 
@@ -92,20 +92,20 @@ The installer generates unique passwords for the initial `admin` and `agent` acc
 
 ### Local model (Ollama)
 
-Install and start Ollama separately. The recommended model is `qwen3:4b`. Check whether it is already installed before downloading:
+Install and start Ollama separately. The recommended model is `qwen3:4b-instruct`. Check whether it is already installed before downloading:
 
 ```powershell
 ollama list
-ollama pull qwen3:4b
+ollama pull qwen3:4b-instruct
 ```
 
-Run `ollama pull qwen3:4b` only when it is missing. The installer reuses an installed `qwen3:4b` model and migrates the previous default `qwen3:4b-instruct` setting when that local model is present. The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
+Run `ollama pull qwen3:4b-instruct` only when it is missing. The installer reuses an installed `qwen3:4b-instruct` model and migrates the previous `qwen3:4b` Thinking-model setting when that local model is present. The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
 
 ```dotenv
 LLM_BASE_URL=http://127.0.0.1:11434/v1
-LLM_MODEL=qwen3:4b
+LLM_MODEL=qwen3:4b-instruct
 LLM_API_KEY=
-LLM_TIMEOUT_SECONDS=180
+LLM_TIMEOUT_SECONDS=360
 ```
 
 Ollama exposes an OpenAI-compatible `/v1/chat/completions` endpoint; see the [official compatibility reference](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx). The helpdesk checks that returned text uses the customer’s language/script, but an agent must review every draft for accuracy and tone.
@@ -222,7 +222,7 @@ The tests cover native and romanised language/script detection, Unicode preserva
 | pip cannot reach the package index | Check the network/proxy and retry the installer; it stops with a nonzero error and does not claim success. |
 | `APP_SECRET_KEY is missing` | Re-run the installer or set a random 32+ character value in `.env`, then restart. |
 | Port 8000 is already in use | Change `--port 8000` to another local port and open the matching URL. |
-| Reply draft says model unavailable | Confirm Ollama is running, run `ollama list`, and verify `qwen3:4b` is listed. If missing, run `ollama pull qwen3:4b`. Check that `LLM_BASE_URL` is `http://127.0.0.1:11434/v1`; restart the helpdesk after changing `.env`. |
+| Reply draft says model unavailable | Confirm Ollama is running, run `ollama list`, and verify `qwen3:4b-instruct` is listed. If missing, run `ollama pull qwen3:4b-instruct`. Check that `LLM_BASE_URL` is `http://127.0.0.1:11434/v1`; restart the helpdesk after changing `.env`. |
 | Reply draft fails language or safety checks | The model is retried; repeated unsafe content is blocked and replaced with a clearly labelled safe template. Review and edit any draft/template before adding it to the thread. |
 | Ticket is in Triage | Review its language/category confidence and correct the category or destination in the ticket workspace; admins can adjust the threshold. |
 

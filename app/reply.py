@@ -28,8 +28,8 @@ def _endpoint(base_url: str) -> str:
     return base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
 
 
-def _should_disable_local_qwen3_thinking(base_url: str, model: str) -> bool:
-    """Use Ollama's native think=false control for local Qwen3 models."""
+def _is_local_qwen3(base_url: str, model: str) -> bool:
+    """Use Ollama's native API for a local Qwen3 model."""
     parsed = urlparse(base_url.strip())
     return (
         parsed.scheme in {"http", "https"}
@@ -38,6 +38,11 @@ def _should_disable_local_qwen3_thinking(base_url: str, model: str) -> bool:
         and parsed.path.rstrip("/") == "/v1"
         and model.strip().lower().startswith("qwen3")
     )
+
+
+def _should_disable_local_qwen3_thinking(base_url: str, model: str) -> bool:
+    """Disable thinking only for Qwen3 Thinking models, never Instruct variants."""
+    return _is_local_qwen3(base_url, model) and "instruct" not in model.strip().lower()
 
 
 def _ollama_native_chat_endpoint(base_url: str) -> str:
@@ -88,6 +93,31 @@ def _extract_customer_reply(content: str) -> str:
     if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
         value = value[1:-1].strip()
     return value
+
+
+def _is_complete_short_reply(text: str) -> bool:
+    """Accept a complete, short sentence even if the provider hit its output cap.
+
+    Some local model builds finish the customer-facing sentence and then keep
+    generating trailing text until the token limit. A length finish is accepted
+    only when the extracted reply is already a short, punctuated, non-fragment.
+    All language and safety validators still run after this structural check.
+    """
+    value = str(text or "").strip()
+    if len(value) < 20 or len(re.findall(r"\S+", value)) > 45:
+        return False
+    if not re.search(r"[.!?।॥][\"'»”’)]*\s*$", value):
+        return False
+    without_ending = re.sub(r"[.!?।॥\"'»”’)]*\s*$", "", value).rstrip()
+    words = re.findall(r"[^\W_]+", without_ending, flags=re.UNICODE)
+    if not words:
+        return False
+    incomplete_endings = {
+        "and", "or", "but", "because", "so", "to", "for", "with", "of", "from",
+        "और", "लेकिन", "क्योंकि", "ताकि", "का", "की", "के", "से", "में", "को", "पर",
+        "এবং", "কিন্তু", "কারণ", "জন্য", "থেকে", "বা", "ও",
+    }
+    return words[-1].casefold() not in incomplete_endings
 
 
 def _draft_matches_language(text: str, ticket: dict) -> bool:
@@ -257,28 +287,33 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
 
     # Retry only rejected language/script output; never expose a rejected draft.
     for attempt in range(3):
-        use_native_ollama = _should_disable_local_qwen3_thinking(base_url, model)
+        use_native_ollama = _is_local_qwen3(base_url, model)
+        disable_thinking = _should_disable_local_qwen3_thinking(base_url, model)
         if use_native_ollama:
-            # Ollama's native /api/chat API exposes the supported top-level
-            # think=false switch and keeps reasoning separate from message.content.
-            # Qwen3 also supports the /no_think soft switch in the system message.
-            # Bound generation because replies must be short customer-facing text.
+            # Use Ollama's native endpoint so Qwen3-specific sampling controls
+            # are available. The Instruct-2507 model is inherently non-thinking;
+            # only the Thinking variant needs an explicit think=false switch.
             native_messages = list(messages)
-            native_messages[0] = {
-                "role": "system",
-                "content": system_prompt + "\n/no_think",
-            }
+            if disable_thinking:
+                native_messages[0] = {
+                    "role": "system",
+                    "content": system_prompt + "\n/no_think",
+                }
             payload = {
                 "model": model,
                 "messages": native_messages,
                 "stream": False,
-                "think": False,
                 "options": {
-                    "temperature": 0.1,
-                    "num_predict": 180,
+                    "temperature": 0.7,
+                    "top_p": 0.8,
+                    "top_k": 20,
+                    "min_p": 0.0,
+                    "num_predict": 256 + attempt * 128,
                     "num_ctx": 8192,
                 },
             }
+            if disable_thinking:
+                payload["think"] = False
             endpoint = _ollama_native_chat_endpoint(base_url)
         else:
             payload = {
@@ -317,7 +352,10 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                 # adapters and compatible local reverse proxies as well.
                 choice = result["choices"][0]
             draft = _extract_customer_reply((choice.get("message") or {}).get("content") or "")
-            if choice.get("finish_reason") == "length":
+            if (
+                choice.get("finish_reason") == "length"
+                and not _is_complete_short_reply(draft)
+            ):
                 if attempt < 2:
                     messages = [
                         {"role": "system", "content": system_prompt},

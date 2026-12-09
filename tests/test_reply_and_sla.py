@@ -77,10 +77,92 @@ def test_local_ollama_qwen3_uses_native_think_false_api(monkeypatch):
     assert captured["payload"]["think"] is False
     assert captured["payload"]["stream"] is False
     assert captured["payload"]["messages"][0]["content"].endswith("\n/no_think")
-    assert captured["payload"]["options"]["num_predict"] == 180
+    assert captured["payload"]["options"]["temperature"] == 0.7
+    assert captured["payload"]["options"]["top_p"] == 0.8
+    assert captured["payload"]["options"]["top_k"] == 20
+    assert captured["payload"]["options"]["min_p"] == 0.0
+    assert captured["payload"]["options"]["num_predict"] == 256
     assert captured["payload"]["options"]["num_ctx"] == 8192
     assert "reasoning_effort" not in captured["payload"]
     assert "private reasoning" not in draft
+
+
+def test_local_qwen3_instruct_uses_native_api_without_thinking_controls(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b-instruct")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "পেমেন্টের রসিদ", "body": "আমার পেমেন্টের রসিদ দরকার।",
+    }
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse({
+            "model": "qwen3:4b-instruct",
+            "message": {
+                "role": "assistant",
+                "content": "আপনার রসিদ খুঁজে পেতে অনুগ্রহ করে লেনদেনের আইডি এবং পেমেন্টের তারিখ জানান।",
+            },
+            "done": True,
+            "done_reason": "stop",
+        })
+
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        draft = draft_reply(ticket)
+
+    assert captured["url"] == "http://127.0.0.1:11434/api/chat"
+    assert captured["payload"]["model"] == "qwen3:4b-instruct"
+    assert captured["payload"]["stream"] is False
+    assert "think" not in captured["payload"]
+    assert "/no_think" not in captured["payload"]["messages"][0]["content"]
+    assert captured["payload"]["options"]["temperature"] == 0.7
+    assert captured["payload"]["options"]["top_p"] == 0.8
+    assert captured["payload"]["options"]["top_k"] == 20
+    assert captured["payload"]["options"]["min_p"] == 0.0
+    assert "অনুগ্রহ করে" in draft
+
+
+def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b-instruct")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "ইনভয়েসের কপি", "body": "আমার ইনভয়েসের কপি দরকার।",
+    }
+    budgets = []
+    responses = [
+        FakeResponse({
+            "model": "qwen3:4b-instruct",
+            "message": {"role": "assistant", "content": "আপনার ইনভয়েস"},
+            "done": True,
+            "done_reason": "length",
+        }),
+        FakeResponse({
+            "model": "qwen3:4b-instruct",
+            "message": {
+                "role": "assistant",
+                "content": "আপনার ইনভয়েস পেতে অনুগ্রহ করে অর্ডার নম্বর এবং পেমেন্টের তারিখ জানান।",
+            },
+            "done": True,
+            "done_reason": "stop",
+        }),
+    ]
+
+    def fake_urlopen(request, timeout):
+        payload = json.loads(request.data.decode("utf-8"))
+        budgets.append(payload["options"]["num_predict"])
+        assert "think" not in payload
+        assert "/no_think" not in payload["messages"][0]["content"]
+        return responses.pop(0)
+
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        draft = draft_reply(ticket)
+
+    assert budgets == [256, 384]
+    assert "অনুগ্রহ করে" in draft
+    assert len(responses) == 0
 
 
 def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setting(monkeypatch):
@@ -211,9 +293,13 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
     assert "/no_think" not in user_prompt
     assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
-    assert captured["payload"]["think"] is False
-    assert captured["payload"]["options"]["num_predict"] == 180
-    assert "/no_think" in system
+    assert "think" not in captured["payload"]
+    assert captured["payload"]["options"]["temperature"] == 0.7
+    assert captured["payload"]["options"]["top_p"] == 0.8
+    assert captured["payload"]["options"]["top_k"] == 20
+    assert captured["payload"]["options"]["min_p"] == 0.0
+    assert captured["payload"]["options"]["num_predict"] == 256
+    assert "/no_think" not in system
     assert conversation[0]["body"] in user_prompt
     assert captured["timeout"] >= 25
     assert "অ্যাকাউন্টে অচেনা লেনদেন" in result
@@ -250,6 +336,30 @@ def test_truncated_model_completion_is_retried_with_a_shorter_reply(monkeypatch)
         result = draft_reply(ticket)
     assert result == complete_text
     assert provider.call_count == 2
+
+
+def test_complete_customer_reply_is_accepted_even_when_provider_hits_token_limit(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "local-reply-test")
+    ticket = {
+        "detected_language": "hi", "script": "Devanagari", "category": "account", "urgency": "normal",
+        "subject": "लॉगिन समस्या", "body": "लॉगिन नहीं हो रहा है",
+    }
+    complete_text = "कृपया अपना टिकट आईडी और संबंधित तारीख साझा करें।"
+    response = FakeResponse({
+        "choices": [{"finish_reason": "length", "message": {"content": complete_text}}],
+    })
+    with patch("app.reply.urllib.request.urlopen", return_value=response) as provider:
+        assert draft_reply(ticket) == complete_text
+    assert provider.call_count == 1
+
+
+def test_incomplete_customer_reply_is_not_accepted_at_token_limit():
+    from app.reply import _is_complete_short_reply
+
+    assert not _is_complete_short_reply("नमस्ते, आपकी समस्या")
+    assert not _is_complete_short_reply("Please share the order ID and")
+    assert not _is_complete_short_reply("This is a very long but punctuated reply " * 10 + ".")
 
 
 def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
