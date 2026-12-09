@@ -99,7 +99,7 @@ ollama list
 ollama pull qwen3:4b-instruct
 ```
 
-Run `ollama pull qwen3:4b-instruct` only when it is missing. The installer reuses an installed `qwen3:4b-instruct` model and migrates the previous default `qwen3:4b-instruct-instruct` setting when that local model is present. The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
+Run `ollama pull qwen3:4b-instruct` only when it is missing. The installer reuses an installed `qwen3:4b-instruct` model and migrates the previous `qwen3:4b` Thinking-model setting when that local model is present. The 4B Q4_K_M model is approximately 2.5 GB and supports more than 100 languages, including Hindi and Bangla. On Windows the Ollama app normally starts its local service automatically. If it is not running, start `ollama serve` in a separate terminal; do not start a second server when Ollama is already listening on port 11434.
 
 ```dotenv
 LLM_BASE_URL=http://127.0.0.1:11434/v1
