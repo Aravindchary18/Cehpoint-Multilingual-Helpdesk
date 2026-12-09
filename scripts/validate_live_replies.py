@@ -207,7 +207,7 @@ def main() -> int:
     os.environ.setdefault("PUBLIC_RATE_LIMIT", "500")
     os.environ.setdefault("COOKIE_SECURE", "false")
     os.environ.setdefault("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
-    os.environ.setdefault("LLM_MODEL", "qwen3:4b")
+    os.environ.setdefault("LLM_MODEL", "qwen3:4b-instruct")
     os.environ.setdefault("LLM_TIMEOUT_SECONDS", "180")
 
     from fastapi.testclient import TestClient
