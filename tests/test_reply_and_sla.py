@@ -36,14 +36,14 @@ def test_configured_model_draft_uses_customer_language_and_openai_compatible_api
     def fake_urlopen(request, timeout):
         captured["request"] = request
         captured["timeout"] = timeout
-        return FakeResponse({"choices": [{"message": {"content": "আপনার পেমেন্টের তথ্য আমরা যাচাই করছি।"}}]})
+        return FakeResponse({"choices": [{"message": {"content": "পেমেন্টের তথ্য যাচাই করতে অনুগ্রহ করে ট্রানজ্যাকশন আইডি জানান।"}}]})
 
     with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
         result = draft_reply(ticket)
     payload = json.loads(captured["request"].data.decode("utf-8"))
     assert captured["request"].full_url == "http://localhost:11434/v1/chat/completions"
     assert "Bangla" in payload["messages"][0]["content"]
-    assert any("\u0980" <= char <= "\u09ff" for char in result)
+    assert "ট্রানজ্যাকশন আইডি জানান" in result
     assert captured["request"].get_header("Authorization") is None
 
 
