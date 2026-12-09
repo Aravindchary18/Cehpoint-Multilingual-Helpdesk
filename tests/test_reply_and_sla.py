@@ -111,6 +111,18 @@ def test_unclosed_qwen_thinking_block_is_not_shown_to_customer():
     assert _extract_customer_reply("<think>internal reasoning with no final answer") == ""
 
 
+@pytest.mark.parametrize(
+    "reasoning",
+    [
+        "We are given a support ticket. We need to reason about the customer's issue. The safest approach is to ask for a reference.",
+        "The customer mentioned a refund. We must not assume it was processed. Proposed reply: please share the order ID.",
+        "Let me check the constraints. Word count: 12. We are good.",
+    ],
+)
+def test_unwrapped_analysis_is_not_mistaken_for_a_customer_reply(reasoning):
+    assert _extract_customer_reply(reasoning) == ""
+
+
 def test_model_unavailable_is_a_clear_provider_error(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434/v1")
     ticket = {"detected_language": "en", "script": "Latin", "category": "other", "urgency": "normal", "subject": "Help", "body": "I need help"}
