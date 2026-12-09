@@ -175,7 +175,7 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert "do not claim the account was secured" in system
     assert ticket["subject"] in user_prompt and ticket["body"] in user_prompt
     assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
-    assert "/no_think" in user_prompt
+    assert "/no_think" not in user_prompt
     assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
     assert captured["payload"]["max_tokens"] == 500
     assert captured["payload"]["reasoning_effort"] == "none"
