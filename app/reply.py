@@ -90,6 +90,31 @@ def _extract_customer_reply(content: str) -> str:
     return value
 
 
+def _is_complete_short_reply(text: str) -> bool:
+    """Accept a complete, short sentence even if the provider hit its output cap.
+
+    Some local model builds finish the customer-facing sentence and then keep
+    generating trailing text until the token limit. A length finish is accepted
+    only when the extracted reply is already a short, punctuated, non-fragment.
+    All language and safety validators still run after this structural check.
+    """
+    value = str(text or "").strip()
+    if len(value) < 20 or len(re.findall(r"\\S+", value)) > 45:
+        return False
+    if not re.search(r"[.!?।॥][\"'»”’)]*\\s*$", value):
+        return False
+    without_ending = re.sub(r"[.!?।॥\"'»”’)]*\\s*$", "", value).rstrip()
+    words = re.findall(r"[^\\W_]+", without_ending, flags=re.UNICODE)
+    if not words:
+        return False
+    incomplete_endings = {
+        "and", "or", "but", "because", "so", "to", "for", "with", "of", "from",
+        "और", "लेकिन", "क्योंकि", "ताकि", "का", "की", "के", "से", "में", "को", "पर",
+        "এবং", "কিন্তু", "কারণ", "জন্য", "থেকে", "বা", "ও",
+    }
+    return words[-1].casefold() not in incomplete_endings
+
+
 def _draft_matches_language(text: str, ticket: dict) -> bool:
     expected = ticket["detected_language"]
     script, _ = detect_script(text)
@@ -317,7 +342,10 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                 # adapters and compatible local reverse proxies as well.
                 choice = result["choices"][0]
             draft = _extract_customer_reply((choice.get("message") or {}).get("content") or "")
-            if choice.get("finish_reason") == "length":
+            if (
+                choice.get("finish_reason") == "length"
+                and not _is_complete_short_reply(draft)
+            ):
                 if attempt < 2:
                     messages = [
                         {"role": "system", "content": system_prompt},
