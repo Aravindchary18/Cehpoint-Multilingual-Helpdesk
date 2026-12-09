@@ -299,7 +299,12 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                 "stream": False,
                 "think": False,
                 "options": {
-                    "temperature": 0.1,
+                    # Qwen3's recommended non-thinking sampler avoids near-greedy
+                    # repetition loops that exhaust the output budget before a reply.
+                    "temperature": 0.7,
+                    "top_p": 0.8,
+                    "top_k": 20,
+                    "min_p": 0.0,
                     "num_predict": 256 + attempt * 128,
                     "num_ctx": 8192,
                 },
