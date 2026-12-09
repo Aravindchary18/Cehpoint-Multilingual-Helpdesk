@@ -58,7 +58,7 @@ Classifier results are measured on a stratified 20% holdout from the 600 synthet
 - Windows PowerShell 5.1+ or PowerShell 7.
 - Python 3.11 or later on `PATH`.
 - Internet access during first installation to fetch the pinned Python packages.
-- Optional, for reply drafting: an OpenAI-compatible chat-completions service. The default configuration points to local Ollama at `http://127.0.0.1:11434/v1` and the Qwen3 `qwen3:4b` model; no external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
+- Optional, for reply drafting: a local Ollama service or another OpenAI-compatible chat-completions endpoint. The default points to Ollama at `http://127.0.0.1:11434/v1` with Qwen3 `qwen3:4b`; for this local Qwen3 model the application uses Ollama's native `/api/chat` endpoint with thinking disabled and a bounded reply budget. No external API credential is required. The helpdesk itself starts without the model, but the draft action reports a clear error until an endpoint is available.
 
 ## Install
 
