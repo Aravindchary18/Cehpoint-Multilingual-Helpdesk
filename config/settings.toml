@@ -8,7 +8,7 @@ normal = 24
 [llm]
 # The environment variables in .env override these endpoint settings.
 base_url = "http://127.0.0.1:11434/v1"
-model = "qwen3:4b"
+model = "qwen3:4b-instruct"
 timeout_seconds = 360
 
 [queues]
