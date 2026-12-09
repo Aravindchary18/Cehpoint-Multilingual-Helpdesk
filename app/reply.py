@@ -288,8 +288,8 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
         "an investigation, escalation, account change, or any other completed action or service status. "
         "Do not promise that a refund, receipt, invoice, or resolution will be provided or completed. "
         "When details are missing, ask only for the single most relevant safe reference, such as a transaction/order ID or date. "
-        "Never request a password, OTP, PIN, CVV, full card number, bank-account number, or security answer. "
-        "For suspected account compromise or unauthorized payment, advise contacting the official service or bank channel. "
+        "Never request passwords, OTPs, PINs, CVVs, full card numbers, bank-account numbers, or security answers. "
+        "For suspected account compromise or unauthorized payment, advise contacting the official service or bank channel; do not claim the account was secured or the transaction stopped. "
         "Return only the finished reply body. No analysis, heading, quotation marks, markdown, placeholders, or English fallback."
     )
     prompt = (
