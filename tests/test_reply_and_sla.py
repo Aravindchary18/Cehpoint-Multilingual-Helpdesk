@@ -320,7 +320,7 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert ticket["subject"] in user_prompt and ticket["body"] in user_prompt
     assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
     assert "/no_think" not in user_prompt
-    assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
+    assert "কেবল স্বাভাবিক, সহজ বাংলায় বাংলা লিপিতে" in user_prompt
     assert "think" not in captured["payload"]
     assert captured["payload"]["options"]["temperature"] == 0.7
     assert captured["payload"]["options"]["top_p"] == 0.8
