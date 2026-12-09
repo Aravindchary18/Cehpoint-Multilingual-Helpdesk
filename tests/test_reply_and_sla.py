@@ -77,6 +77,10 @@ def test_local_ollama_qwen3_uses_native_think_false_api(monkeypatch):
     assert captured["payload"]["think"] is False
     assert captured["payload"]["stream"] is False
     assert captured["payload"]["messages"][0]["content"].endswith("\n/no_think")
+    assert captured["payload"]["options"]["temperature"] == 0.7
+    assert captured["payload"]["options"]["top_p"] == 0.8
+    assert captured["payload"]["options"]["top_k"] == 20
+    assert captured["payload"]["options"]["min_p"] == 0.0
     assert captured["payload"]["options"]["num_predict"] == 256
     assert captured["payload"]["options"]["num_ctx"] == 8192
     assert "reasoning_effort" not in captured["payload"]
