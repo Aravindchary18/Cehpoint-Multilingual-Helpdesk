@@ -509,8 +509,12 @@ def test_reply_guard_allows_warnings_against_sharing_secrets(safe_warning):
         "আপনার রিফান্ড পাঠানো হয়েছে।",
     ],
 )
+def test_unverified_payment_or_resolution_claims_are_detected(claim):
+    assert _draft_claims_unverified_action(claim)
+
+
 @pytest.mark.parametrize(
-    "claim",
+    "future_claim",
     [
         "दो बार शुल्क कटे हुए हैं, इसलिए रिफंड करवाया जाएगा।",
         "रिफंड आपको मिल जाएगा।",
@@ -525,8 +529,8 @@ def test_reply_guard_allows_warnings_against_sharing_secrets(safe_warning):
         "Our team is checking your payment now.",
     ],
 )
-def test_future_promises_and_ongoing_actions_are_rejected(claim):
-    assert _draft_claims_unverified_action(claim)
+def test_future_promises_and_ongoing_actions_are_rejected(future_claim):
+    assert _draft_claims_unverified_action(future_claim)
 
 
 @pytest.mark.parametrize(
@@ -539,10 +543,6 @@ def test_future_promises_and_ongoing_actions_are_rejected(claim):
 )
 def test_neutral_requests_for_missing_details_remain_allowed(safe_reply):
     assert not _draft_claims_unverified_action(safe_reply)
-
-
-def test_unverified_payment_or_resolution_claims_are_detected(claim):
-    assert _draft_claims_unverified_action(claim)
 
 
 def test_unverified_payment_confirmation_is_retried_and_not_returned(monkeypatch):
