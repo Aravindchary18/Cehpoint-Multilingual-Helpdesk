@@ -293,9 +293,13 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
     assert "/no_think" not in user_prompt
     assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
-    assert captured["payload"]["think"] is False
+    assert "think" not in captured["payload"]
+    assert captured["payload"]["options"]["temperature"] == 0.7
+    assert captured["payload"]["options"]["top_p"] == 0.8
+    assert captured["payload"]["options"]["top_k"] == 20
+    assert captured["payload"]["options"]["min_p"] == 0.0
     assert captured["payload"]["options"]["num_predict"] == 256
-    assert "/no_think" in system
+    assert "/no_think" not in system
     assert conversation[0]["body"] in user_prompt
     assert captured["timeout"] >= 25
     assert "অ্যাকাউন্টে অচেনা লেনদেন" in result
