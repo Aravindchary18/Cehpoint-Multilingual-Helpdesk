@@ -238,5 +238,13 @@ The source release is versioned in `VERSION` and documented in `CHANGELOG.md`. C
 powershell -ExecutionPolicy Bypass -File .\scripts\build_release.ps1 -OutputDirectory .\submission
 ```
 
-The script extracts and checks the archive before reporting its path. The Cehpoint project-assignment email asks for a complete working product that can be installed on a clean computer using this README, along with short typed daily progress reports. That email does not specify a demo-video duration or a Google Drive-link requirement; follow any additional submission fields shown in the assessment portal.
+The script extracts and checks the archive before reporting its path.
+
+The full authenticated Cehpoint portal brief specifies these separate hand-in items:
+- A versioned source ZIP containing the installable application, README and CHANGELOG.
+- The per-language accuracy report.
+- A **5–8 minute demo video** showing installation and real use.
+- Upload both the ZIP and demo video to Google Drive and provide a share link.
+
+The portal brief also asks for a Hindi or Bangla speaker to review twenty generated reply drafts and correct tone or wording. Do not mark that human review complete based only on automated tests. The assessment is a five-working-day process: choose or confirm the start date in the portal and submit a short typed progress report at the end of each working day. The assignment email is a summary; the authenticated portal brief contains the detailed deliverables.
 
