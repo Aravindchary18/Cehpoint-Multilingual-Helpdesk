@@ -238,5 +238,5 @@ The source release is versioned in `VERSION` and documented in `CHANGELOG.md`. C
 powershell -ExecutionPolicy Bypass -File .\scripts\build_release.ps1 -OutputDirectory .\submission
 ```
 
-The script extracts and checks the archive before reporting its path. The assessment hand-in also asks for a 5–8 minute demo video and Google Drive link. Do not claim those external hand-in steps are complete until you have recorded a real install/use walkthrough and the Drive upload has produced a share link.
+The script extracts and checks the archive before reporting its path. The Cehpoint project-assignment email asks for a complete working product that can be installed on a clean computer using this README, along with short typed daily progress reports. That email does not specify a demo-video duration or a Google Drive-link requirement; follow any additional submission fields shown in the assessment portal.
 
