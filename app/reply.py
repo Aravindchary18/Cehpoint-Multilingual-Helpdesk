@@ -29,7 +29,7 @@ def _endpoint(base_url: str) -> str:
 
 
 def _should_disable_local_qwen3_thinking(base_url: str, model: str) -> bool:
-    """Disable Qwen3's hidden thinking budget for local Ollama chat completions."""
+    """Use Ollama's native think=false control for local Qwen3 models."""
     parsed = urlparse(base_url.strip())
     return (
         parsed.scheme in {"http", "https"}
@@ -38,6 +38,12 @@ def _should_disable_local_qwen3_thinking(base_url: str, model: str) -> bool:
         and parsed.path.rstrip("/") == "/v1"
         and model.strip().lower().startswith("qwen3")
     )
+
+
+def _ollama_native_chat_endpoint(base_url: str) -> str:
+    """Convert a local Ollama OpenAI base URL into its native chat endpoint."""
+    parsed = urlparse(base_url.strip())
+    return parsed._replace(path="/api/chat", params="", query="", fragment="").geturl()
 
 
 def _extract_customer_reply(content: str) -> str:
@@ -251,20 +257,34 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
 
     # Retry only rejected language/script output; never expose a rejected draft.
     for attempt in range(3):
-        payload = {
-            "model": model,
-            "messages": messages,
-            "temperature": 0.1,
-            "max_tokens": 500,
-        }
-        # Qwen3 spends generation tokens on hidden reasoning by default. On
-        # local Ollama's OpenAI-compatible API, explicitly disable that mode
-        # so the customer-facing reply fits the output budget.
-        if _should_disable_local_qwen3_thinking(base_url, model):
-            payload["reasoning_effort"] = "none"
+        use_native_ollama = _should_disable_local_qwen3_thinking(base_url, model)
+        if use_native_ollama:
+            # Ollama's native /api/chat API exposes the supported top-level
+            # think=false switch and keeps reasoning separate from message.content.
+            # Bound generation because replies must be short customer-facing text.
+            payload = {
+                "model": model,
+                "messages": messages,
+                "stream": False,
+                "think": False,
+                "options": {
+                    "temperature": 0.1,
+                    "num_predict": 180,
+                    "num_ctx": 8192,
+                },
+            }
+            endpoint = _ollama_native_chat_endpoint(base_url)
+        else:
+            payload = {
+                "model": model,
+                "messages": messages,
+                "temperature": 0.1,
+                "max_tokens": 500,
+            }
+            endpoint = _endpoint(base_url)
         request_payload = json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
-            _endpoint(base_url), data=request_payload, headers=headers, method="POST"
+            endpoint, data=request_payload, headers=headers, method="POST"
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -280,7 +300,14 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
             raise ReplyProviderError("The model endpoint returned invalid JSON.") from exc
 
         try:
-            choice = result["choices"][0]
+            if use_native_ollama:
+                native_message = result.get("message") or {}
+                choice = {
+                    "message": native_message,
+                    "finish_reason": "length" if result.get("done_reason") == "length" else "stop",
+                }
+            else:
+                choice = result["choices"][0]
             draft = _extract_customer_reply((choice.get("message") or {}).get("content") or "")
             if choice.get("finish_reason") == "length":
                 if attempt < 2:
