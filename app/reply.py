@@ -99,12 +99,12 @@ def _is_complete_short_reply(text: str) -> bool:
     All language and safety validators still run after this structural check.
     """
     value = str(text or "").strip()
-    if len(value) < 20 or len(re.findall(r"\\S+", value)) > 45:
+    if len(value) < 20 or len(re.findall(r"\S+", value)) > 45:
         return False
-    if not re.search(r"[.!?।॥][\"'»”’)]*\\s*$", value):
+    if not re.search(r"[.!?।॥][\"'»”’)]*\s*$", value):
         return False
-    without_ending = re.sub(r"[.!?।॥\"'»”’)]*\\s*$", "", value).rstrip()
-    words = re.findall(r"[^\\W_]+", without_ending, flags=re.UNICODE)
+    without_ending = re.sub(r"[.!?।॥\"'»”’)]*\s*$", "", value).rstrip()
+    words = re.findall(r"[^\W_]+", without_ending, flags=re.UNICODE)
     if not words:
         return False
     incomplete_endings = {
