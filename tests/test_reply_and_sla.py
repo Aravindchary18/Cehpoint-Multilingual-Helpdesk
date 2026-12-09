@@ -233,6 +233,22 @@ def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
     assert not _draft_claims_unverified_action(caught.value.fallback_text)
 
 
+def test_reasoning_only_model_output_uses_safe_editable_fallback(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    ticket = {
+        "detected_language": "hi", "script": "Devanagari", "category": "account", "urgency": "normal",
+        "subject": "लॉगिन समस्या", "body": "मैं लॉगिन नहीं कर पा रहा हूं।",
+    }
+    response = FakeResponse({"choices": [{"finish_reason": "stop", "message": {"content": "<think>reasoning without a final answer"}}]})
+    with patch("app.reply.urllib.request.urlopen", return_value=response) as provider:
+        with pytest.raises(ReplySafetyFallback, match="no customer-facing answer") as caught:
+            draft_reply(ticket)
+    assert provider.call_count == 3
+    assert _draft_matches_language(caught.value.fallback_text, ticket)
+    assert not _draft_requests_sensitive_info(caught.value.fallback_text)
+    assert not _draft_claims_unverified_action(caught.value.fallback_text)
+
+
 def test_sensitive_payment_details_are_rejected_and_retried(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     ticket = {
