@@ -225,7 +225,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
         f"Required output language and script: {language}. {native_instruction}\n"
         f"Ticket category: {ticket['category']}\nTicket urgency: {ticket['urgency']}\n"
         f"Original subject:\n{ticket['subject']}\n\nOriginal customer message:\n{ticket['body']}\n\n"
-        f"Earlier public conversation (if any):\n{prior}\n\n/no_think"
+        f"Earlier public conversation (if any):\n{prior}\n\n"
     )
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -283,7 +283,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                         "content": (
                             "The previous generation was truncated. Write a fresh, complete customer reply "
                             "in the required language and script using only 1 or 2 short sentences, no more "
-                            "than 45 words. Do not continue the cut-off text. Return only the reply body. /no_think"
+                            "than 45 words. Do not continue the cut-off text. Return only the reply body. "
                         ),
                     })
                     continue
@@ -338,7 +338,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                         "content": (
                             correction
                             + "Rewrite as a safe, factual customer reply in the required language and script. "
-                            "Return only the reply body. /no_think"
+                            "Return only the reply body. "
                         ),
                     },
                 ]
@@ -384,7 +384,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                     "content": (
                         "Your previous reply failed the required language/script check. "
                         + correction
-                        + " Keep the same meaning, answer the same customer issue, and return only the corrected reply body. /no_think"
+                        + " Keep the same meaning, answer the same customer issue, and return only the corrected reply body. "
                     ),
                 },
             ]
