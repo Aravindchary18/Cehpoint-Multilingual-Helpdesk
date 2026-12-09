@@ -291,6 +291,30 @@ def test_truncated_model_completion_is_retried_with_a_shorter_reply(monkeypatch)
     assert provider.call_count == 2
 
 
+def test_complete_customer_reply_is_accepted_even_when_provider_hits_token_limit(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "local-reply-test")
+    ticket = {
+        "detected_language": "hi", "script": "Devanagari", "category": "account", "urgency": "normal",
+        "subject": "लॉगिन समस्या", "body": "लॉगिन नहीं हो रहा है",
+    }
+    complete_text = "कृपया अपना टिकट आईडी और संबंधित तारीख साझा करें।"
+    response = FakeResponse({
+        "choices": [{"finish_reason": "length", "message": {"content": complete_text}}],
+    })
+    with patch("app.reply.urllib.request.urlopen", return_value=response) as provider:
+        assert draft_reply(ticket) == complete_text
+    assert provider.call_count == 1
+
+
+def test_incomplete_customer_reply_is_not_accepted_at_token_limit():
+    from app.reply import _is_complete_short_reply
+
+    assert not _is_complete_short_reply("नमस्ते, आपकी समस्या")
+    assert not _is_complete_short_reply("Please share the order ID and")
+    assert not _is_complete_short_reply("This is a very long but punctuated reply " * 10 + ".")
+
+
 def test_truncated_model_completion_is_not_shown_as_a_reply(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     ticket = {
