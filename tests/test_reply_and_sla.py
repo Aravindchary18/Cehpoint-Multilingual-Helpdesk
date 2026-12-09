@@ -77,10 +77,49 @@ def test_local_ollama_qwen3_uses_native_think_false_api(monkeypatch):
     assert captured["payload"]["think"] is False
     assert captured["payload"]["stream"] is False
     assert captured["payload"]["messages"][0]["content"].endswith("\n/no_think")
-    assert captured["payload"]["options"]["num_predict"] == 180
+    assert captured["payload"]["options"]["num_predict"] == 256
     assert captured["payload"]["options"]["num_ctx"] == 8192
     assert "reasoning_effort" not in captured["payload"]
     assert "private reasoning" not in draft
+
+
+def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "ইনভয়েসের কপি", "body": "আমার ইনভয়েসের কপি দরকার।",
+    }
+    budgets = []
+    responses = [
+        FakeResponse({
+            "model": "qwen3:4b",
+            "message": {"role": "assistant", "content": "আপনার ইনভয়েস"},
+            "done": True,
+            "done_reason": "length",
+        }),
+        FakeResponse({
+            "model": "qwen3:4b",
+            "message": {
+                "role": "assistant",
+                "content": "আপনার ইনভয়েস পেতে অনুগ্রহ করে অর্ডার নম্বর এবং পেমেন্টের তারিখ জানান।",
+            },
+            "done": True,
+            "done_reason": "stop",
+        }),
+    ]
+
+    def fake_urlopen(request, timeout):
+        payload = json.loads(request.data.decode("utf-8"))
+        budgets.append(payload["options"]["num_predict"])
+        return responses.pop(0)
+
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        draft = draft_reply(ticket)
+
+    assert budgets == [256, 384]
+    assert "অনুগ্রহ করে" in draft
+    assert len(responses) == 0
 
 
 def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setting(monkeypatch):
@@ -212,7 +251,7 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert "/no_think" not in user_prompt
     assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
     assert captured["payload"]["think"] is False
-    assert captured["payload"]["options"]["num_predict"] == 180
+    assert captured["payload"]["options"]["num_predict"] == 256
     assert "/no_think" in system
     assert conversation[0]["body"] in user_prompt
     assert captured["timeout"] >= 25
