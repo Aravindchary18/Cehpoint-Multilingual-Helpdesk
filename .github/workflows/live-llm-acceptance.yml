@@ -88,7 +88,7 @@ jobs:
         env:
           OLLAMA_HOST: 127.0.0.1:11434
         run: |
-          ollama pull qwen3:4b
+          ollama pull qwen3:4b-instruct
           ollama list
 
       - name: Run live ticket generation, language, edit and persistence checks
@@ -102,7 +102,7 @@ jobs:
           PUBLIC_RATE_LIMIT: "500"
           COOKIE_SECURE: "false"
           LLM_BASE_URL: http://127.0.0.1:11434/v1
-          LLM_MODEL: qwen3:4b
+          LLM_MODEL: qwen3:4b-instruct
           LLM_TIMEOUT_SECONDS: "360"
           OLLAMA_HOST: 127.0.0.1:11434
         run: python scripts/validate_live_replies.py --sample-count 10
