@@ -261,10 +261,16 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
         if use_native_ollama:
             # Ollama's native /api/chat API exposes the supported top-level
             # think=false switch and keeps reasoning separate from message.content.
+            # Qwen3 also supports the /no_think soft switch in the system message.
             # Bound generation because replies must be short customer-facing text.
+            native_messages = list(messages)
+            native_messages[0] = {
+                "role": "system",
+                "content": system_prompt + "\\n/no_think",
+            }
             payload = {
                 "model": model,
-                "messages": messages,
+                "messages": native_messages,
                 "stream": False,
                 "think": False,
                 "options": {
