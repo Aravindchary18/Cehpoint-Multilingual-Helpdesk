@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app.operations import sla_due
-from app.reply import (ReplyProviderError, ReplySafetyFallback, _draft_claims_unverified_action, _draft_matches_language, _draft_requests_sensitive_info, _safe_fallback_reply, draft_reply)
+from app.reply import (ReplyProviderError, ReplySafetyFallback, _draft_claims_unverified_action, _draft_matches_language, _draft_requests_sensitive_info, _extract_customer_reply, _safe_fallback_reply, draft_reply)
 
 
 class FakeResponse:
@@ -84,6 +84,33 @@ def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setti
     assert "reasoning_effort" not in captured["payload"]
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "We need to reason about the ticket first. <think>private reasoning</think>\n"
+            "To help locate your invoice, please share only the transaction reference and date.",
+            "To help locate your invoice, please share only the transaction reference and date.",
+        ),
+        (
+            "We are given a support issue. We should not invent status. </think>\n"
+            "कृपया केवल टिकट आईडी और संबंधित तारीख बताएं।",
+            "कृपया केवल टिकट आईडी और संबंधित तारीख बताएं।",
+        ),
+        (
+            "Let's reason. Final reply body: \"আপনার সমস্যাটি বুঝতে পেরেছি। অনুগ্রহ করে টিকিট নম্বর ও তারিখ জানান।\"",
+            "আপনার সমস্যাটি বুঝতে পেরেছি। অনুগ্রহ করে টিকিট নম্বর ও তারিখ জানান।",
+        ),
+    ],
+)
+def test_qwen_reasoning_is_removed_and_only_customer_reply_remains(raw, expected):
+    assert _extract_customer_reply(raw) == expected
+
+
+def test_unclosed_qwen_thinking_block_is_not_shown_to_customer():
+    assert _extract_customer_reply("<think>internal reasoning with no final answer") == ""
+
+
 def test_model_unavailable_is_a_clear_provider_error(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434/v1")
     ticket = {"detected_language": "en", "script": "Latin", "category": "other", "urgency": "normal", "subject": "Help", "body": "I need help"}
@@ -98,9 +125,12 @@ def test_reply_in_the_wrong_language_is_not_returned_to_the_agent(monkeypatch):
         "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
         "subject": "পেমেন্ট সমস্যা", "body": "আমার টাকা কেটে গেছে",
     }
-    with patch("app.reply.urllib.request.urlopen", return_value=FakeResponse({"choices": [{"message": {"content": "We are checking your payment."}}]})):
-        with pytest.raises(ReplyProviderError, match="did not appear to be in Bangla"):
+    with patch("app.reply.urllib.request.urlopen", return_value=FakeResponse({"choices": [{"message": {"content": "We are checking your payment."}}]})) as provider:
+        with pytest.raises(ReplySafetyFallback, match="did not produce a valid Bangla reply") as caught:
             draft_reply(ticket)
+    assert provider.call_count == 3
+    assert _draft_matches_language(caught.value.fallback_text, ticket)
+    assert not _draft_requests_sensitive_info(caught.value.fallback_text)
 
 
 def test_reply_rejects_english_majority_with_only_a_hindi_fragment(monkeypatch):
@@ -111,9 +141,11 @@ def test_reply_rejects_english_majority_with_only_a_hindi_fragment(monkeypatch):
         "subject": "भुगतान की रसीद", "body": "भुगतान की रसीद नहीं मिली",
     }
     mixed = "नमस्ते. We are checking your transaction, please share your payment ID and date."
-    with patch("app.reply.urllib.request.urlopen", return_value=FakeResponse({"choices": [{"message": {"content": mixed}}]})):
-        with pytest.raises(ReplyProviderError, match="did not appear to be in Hindi"):
+    with patch("app.reply.urllib.request.urlopen", return_value=FakeResponse({"choices": [{"message": {"content": mixed}}]})) as provider:
+        with pytest.raises(ReplySafetyFallback, match="did not produce a valid Hindi reply") as caught:
             draft_reply(ticket)
+    assert provider.call_count == 3
+    assert _draft_matches_language(caught.value.fallback_text, ticket)
 
 
 def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch):
@@ -144,6 +176,9 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert ticket["subject"] in user_prompt and ticket["body"] in user_prompt
     assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
     assert "/no_think" in user_prompt
+    assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
+    assert captured["payload"]["max_tokens"] == 500
+    assert captured["payload"]["reasoning_effort"] == "none"
     assert conversation[0]["body"] in user_prompt
     assert captured["timeout"] >= 25
     assert "অ্যাকাউন্টে অচেনা লেনদেন" in result
