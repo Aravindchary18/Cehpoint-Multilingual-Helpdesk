@@ -84,7 +84,7 @@ The installer writes `.env` from `.env.example`. The main variables are:
 | `LLM_BASE_URL` | Base URL or full chat-completions URL for an OpenAI-compatible provider |
 | `LLM_MODEL` | Model identifier sent to that provider |
 | `LLM_API_KEY` | Optional bearer token; keep it in `.env`, never commit it |
-| `LLM_TIMEOUT_SECONDS` | Model request timeout; default `180` seconds to allow local model loading and generation |
+| `LLM_TIMEOUT_SECONDS` | Model request timeout; default `360` seconds to allow local model loading and generation |
 | `DEMO_ADMIN_USERNAME`, `DEMO_ADMIN_PASSWORD` | Initial local admin account, created only if missing |
 | `DEMO_AGENT_USERNAME`, `DEMO_AGENT_PASSWORD` | Initial local agent account, created only if missing |
 
@@ -105,7 +105,7 @@ Run `ollama pull qwen3:4b` only when it is missing. The installer reuses an inst
 LLM_BASE_URL=http://127.0.0.1:11434/v1
 LLM_MODEL=qwen3:4b
 LLM_API_KEY=
-LLM_TIMEOUT_SECONDS=180
+LLM_TIMEOUT_SECONDS=360
 ```
 
 Ollama exposes an OpenAI-compatible `/v1/chat/completions` endpoint; see the [official compatibility reference](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx). The helpdesk checks that returned text uses the customer’s language/script, but an agent must review every draft for accuracy and tone.
