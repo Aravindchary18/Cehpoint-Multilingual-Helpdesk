@@ -300,13 +300,15 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
             raise ReplyProviderError("The model endpoint returned invalid JSON.") from exc
 
         try:
-            if use_native_ollama:
-                native_message = result.get("message") or {}
+            if use_native_ollama and isinstance(result.get("message"), dict):
+                native_message = result["message"]
                 choice = {
                     "message": native_message,
                     "finish_reason": "length" if result.get("done_reason") == "length" else "stop",
                 }
             else:
+                # Accept an OpenAI-compatible response envelope from test
+                # adapters and compatible local reverse proxies as well.
                 choice = result["choices"][0]
             draft = _extract_customer_reply((choice.get("message") or {}).get("content") or "")
             if choice.get("finish_reason") == "length":
