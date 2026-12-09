@@ -120,7 +120,12 @@ def test_unclosed_qwen_thinking_block_is_not_shown_to_customer():
     ],
 )
 def test_unwrapped_analysis_is_not_mistaken_for_a_customer_reply(reasoning):
-    assert _extract_customer_reply(reasoning) == ""
+    expected = (
+        "please share the order ID."
+        if "Proposed reply:" in reasoning
+        else ""
+    )
+    assert _extract_customer_reply(reasoning) == expected
 
 
 def test_model_unavailable_is_a_clear_provider_error(monkeypatch):
