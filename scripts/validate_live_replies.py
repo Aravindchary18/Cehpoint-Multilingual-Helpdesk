@@ -208,7 +208,7 @@ def main() -> int:
     os.environ.setdefault("COOKIE_SECURE", "false")
     os.environ.setdefault("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     os.environ.setdefault("LLM_MODEL", "qwen3:4b-instruct")
-    os.environ.setdefault("LLM_TIMEOUT_SECONDS", "180")
+    os.environ.setdefault("LLM_TIMEOUT_SECONDS", "360")
 
     from fastapi.testclient import TestClient
     from app.classifier import load_dataset
