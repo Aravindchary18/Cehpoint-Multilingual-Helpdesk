@@ -64,6 +64,18 @@ def _extract_customer_reply(content: str) -> str:
     matches = list(re.finditer(marker, value, flags=re.IGNORECASE))
     if matches:
         value = value[matches[-1].end():].strip()
+    else:
+        # Reject unwrapped analysis instead of accidentally displaying it as a
+        # customer reply when a model omits Qwen's special <think> delimiters.
+        internal_reasoning = re.compile(
+            r"\\b(?:we are given|we are asked|the customer says|the customer mentioned|"
+            r"we need to|we must|we should|let me (?:think|check)|word count|"
+            r"check constraints|proposed reply|final reply body|"
+            r"we are good|this is safe|the safest approach)\\b",
+            re.IGNORECASE,
+        )
+        if internal_reasoning.search(value):
+            return ""
 
     value = re.sub(r"^\s*(?:reply|answer)\s*:\s*", "", value, flags=re.IGNORECASE)
     value = value.strip()
