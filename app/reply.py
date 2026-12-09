@@ -184,6 +184,7 @@ def _draft_claims_unverified_action(text: str) -> bool:
         r"(?:এখনও|এখনো|এ পর্যন্ত).{0,50}(?:কোনো )?(?:রিফান্ড|পেমেন্ট|ইনভয়েস|বিল).{0,50}(?:হয়নি|হয় নি|করা হয়নি|পাওয়া যায়নি|পাঠানো হয়নি)",
         r"\bwe acknowledge (?:the (?:error|mistake|fault)|our (?:error|mistake|fault)|that we (?:made|caused|processed|refunded))\b",
         r"\b(?:we|our team)\b.{0,55}\b(?:will|shall|are going to|are currently)\b.{0,45}\b(?:refund|send|issue|provide|investigate|check|review|fix|resolve|escalate)\b",
+        r"\b(?:we|our team)\b.{0,55}\b(?:am|is|are|was|were)\s+(?:currently\s+)?(?:checking|reviewing|investigating|processing|sending|issuing|refunding|resolving)\b",
         r"\byour\s+(?:payment|refund|invoice|account|issue|case).{0,70}\b(?:has been|was|is now|is already)\s+(?:processed|received|issued|sent|completed|approved|restored|secured|fixed|escalated|refunded|successful|settled|ready)\b",
         r"(?:हमने|हम).{0,50}(?:पुष्टि की|सत्यापित किया|रिफंड कर दिया|भुगतान कर दिया|जारी कर दिया|भेज दिया|ठीक कर दिया|सुरक्षित कर दिया|स्वीकार किया)",
         r"(?:आपका|आपकी|आपके).{0,60}(?:भुगतान|रिफंड|रसीद|बिल|खाता).{0,40}(?:हो गया|भेज दिया गया|जारी किया गया|पूरा हुआ|सफल)",
@@ -195,6 +196,8 @@ def _draft_claims_unverified_action(text: str) -> bool:
         r"(?:রিফান্ড|টাকা ফেরত|চার্জ ফেরত).{0,45}(?:দেওয়া হবে|দেয়া হবে|পাবেন|পেয়ে যাবেন|হয়ে যাবে|করে দেওয়া হবে|করা হবে)",
         r"(?:রসিদ|ইনভয়েস|বিল).{0,55}(?:পাঠানো হবে|দেওয়া হবে|দেয়া হবে|পেয়ে যাবেন|পাবেন|তৈরি হবে|জারি করা হবে)",
         r"(?:আমরা|আমি).{0,55}(?:খুঁজে পেয়েছি|খুঁজে পেলাম|খুঁজে পাচ্ছি|দেখছি|যাচাই করছি|পরীক্ষা করছি|পুনর্বিচার করছি|সমাধান করছি|পাঠিয়ে দিয়েছি)",
+        r"আপনার.{0,55}(?:রসিদ|ইনভয়েস|বিল|পেমেন্ট|রিফান্ড).{0,35}(?:খুঁজে পেয়েছি|খুঁজে পেলাম|খুঁজে পাচ্ছি|পেয়ে গেছি|যাচাই করছি|পাঠিয়ে দিয়েছি)",
+        r"(?:রসিদ|ইনভয়েস|বিল).{0,55}(?:পেতে পারবেন|খুঁজে পাবেন|পেয়ে যাবেন)",
     )
     return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
 
