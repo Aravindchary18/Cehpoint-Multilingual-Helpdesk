@@ -266,7 +266,7 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
             native_messages = list(messages)
             native_messages[0] = {
                 "role": "system",
-                "content": system_prompt + "\\n/no_think",
+                "content": system_prompt + "\n/no_think",
             }
             payload = {
                 "model": model,
