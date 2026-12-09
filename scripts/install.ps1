@@ -36,30 +36,18 @@ if (-not (Test-Path -LiteralPath $envFile)) {
 else {
     Write-Host 'Keeping the existing .env configuration.'
 
-    # Reuse qwen3:4b when it is already installed locally.
-    $ollamaCommand = Get-Command ollama -ErrorAction SilentlyContinue
-    if ($null -ne $ollamaCommand) {
-        $installedModelsText = (& ollama list 2>$null | Out-String)
-        $ollamaExitCode = $LASTEXITCODE
-        $installedModelNames = @(
-            $installedModelsText -split '\r?\n' |
-                ForEach-Object { ($_ -split '\s+')[0] } |
-                Where-Object { $_ -and $_ -ne 'NAME' }
-        )
-        if ($ollamaExitCode -eq 0 -and ($installedModelNames -contains 'qwen3:4b' -or $installedModelNames -contains 'qwen3:4b:latest')) {
-            $envLines = [System.IO.File]::ReadAllLines($envFile)
-            $changedModel = $false
-            for ($index = 0; $index -lt $envLines.Length; $index++) {
-                if ($envLines[$index] -eq 'LLM_MODEL=qwen3:4b-instruct') {
-                    $envLines[$index] = 'LLM_MODEL=qwen3:4b'
-                    $changedModel = $true
-                }
-            }
-            if ($changedModel) {
-                [System.IO.File]::WriteAllLines($envFile, $envLines, $utf8NoBom)
-                Write-Host 'Updated the old default to qwen3:4b because that model is already installed locally.'
-            }
+    # Migrate the old thinking-only default to the non-thinking Instruct-2507 tag.
+    $envLines = [System.IO.File]::ReadAllLines($envFile)
+    $changedModel = $false
+    for ($index = 0; $index -lt $envLines.Length; $index++) {
+        if ($envLines[$index] -eq 'LLM_MODEL=qwen3:4b') {
+            $envLines[$index] = 'LLM_MODEL=qwen3:4b-instruct'
+            $changedModel = $true
         }
+    }
+    if ($changedModel) {
+        [System.IO.File]::WriteAllLines($envFile, $envLines, $utf8NoBom)
+        Write-Host 'Migrated the old Qwen3 Thinking model default to qwen3:4b-instruct.'
     }
 }
 
