@@ -36,14 +36,14 @@ def test_configured_model_draft_uses_customer_language_and_openai_compatible_api
     def fake_urlopen(request, timeout):
         captured["request"] = request
         captured["timeout"] = timeout
-        return FakeResponse({"choices": [{"message": {"content": "আপনার পেমেন্টের তথ্য আমরা যাচাই করছি।"}}]})
+        return FakeResponse({"choices": [{"message": {"content": "পেমেন্টের তথ্য যাচাই করতে অনুগ্রহ করে ট্রানজ্যাকশন আইডি জানান।"}}]})
 
     with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
         result = draft_reply(ticket)
     payload = json.loads(captured["request"].data.decode("utf-8"))
     assert captured["request"].full_url == "http://localhost:11434/v1/chat/completions"
     assert "Bangla" in payload["messages"][0]["content"]
-    assert any("\u0980" <= char <= "\u09ff" for char in result)
+    assert "ট্রানজ্যাকশন আইডি জানান" in result
     assert captured["request"].get_header("Authorization") is None
 
 
@@ -163,6 +163,34 @@ def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
     assert budgets == [256, 384]
     assert "অনুগ্রহ করে" in draft
     assert len(responses) == 0
+
+
+def test_language_specific_natural_style_examples_are_included(monkeypatch):
+    for language, script, expected in (
+        ("hi", "Devanagari", "रसीद ढूँढने में मदद"),
+        ("bn", "Bengali", "রসিদটি খুঁজে পেতে"),
+        ("en", "Latin", "transaction reference"),
+    ):
+        monkeypatch.setenv("LLM_BASE_URL", "https://api.example.test/v1")
+        monkeypatch.setenv("LLM_MODEL", "test-model")
+        ticket = {
+            "detected_language": language, "script": script, "category": "billing", "urgency": "normal",
+            "subject": "Receipt request", "body": "Please help me find my receipt.",
+        }
+        captured = {}
+
+        def fake_urlopen(request, timeout):
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            response_text = {
+                "hi": "कृपया भुगतान की तारीख और ट्रांजैक्शन आईडी साझा करें।",
+                "bn": "রসিদটি খুঁজে পেতে পেমেন্টের তারিখ ও ট্রানজ্যাকশন আইডি জানান।",
+                "en": "Please share the payment date and transaction reference.",
+            }[language]
+            return FakeResponse({"choices": [{"message": {"content": response_text}}]})
+
+        with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+            draft_reply(ticket)
+        assert expected in captured["payload"]["messages"][0]["content"]
 
 
 def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setting(monkeypatch):
@@ -292,7 +320,7 @@ def test_reply_prompt_uses_ticket_context_and_excludes_private_notes(monkeypatch
     assert ticket["subject"] in user_prompt and ticket["body"] in user_prompt
     assert "PRIVATE NOTE MUST NOT BE SENT TO MODEL" not in user_prompt
     assert "/no_think" not in user_prompt
-    assert "শুধু স্বাভাবিক বাংলায় বাংলা লিপিতে" in user_prompt
+    assert "কেবল স্বাভাবিক, সহজ বাংলায় বাংলা লিপিতে" in user_prompt
     assert "think" not in captured["payload"]
     assert captured["payload"]["options"]["temperature"] == 0.7
     assert captured["payload"]["options"]["top_p"] == 0.8
@@ -483,6 +511,38 @@ def test_reply_guard_allows_warnings_against_sharing_secrets(safe_warning):
 )
 def test_unverified_payment_or_resolution_claims_are_detected(claim):
     assert _draft_claims_unverified_action(claim)
+
+
+@pytest.mark.parametrize(
+    "future_claim",
+    [
+        "दो बार शुल्क कटे हुए हैं, इसलिए रिफंड करवाया जाएगा।",
+        "रिफंड आपको मिल जाएगा।",
+        "आपकी रसीद भेज दी जाएगी।",
+        "हम आपके मामले की जांच कर रहे हैं।",
+        "রিফান্ড দেওয়া হবে, চিন্তা করবেন না।",
+        "রসিদটি আপনার কাছে পাঠানো হবে।",
+        "পেমেন্টের তারিখ দিলে ইনভয়েস পেয়ে যাবেন।",
+        "আপনার রসিদটি খুঁজে পেলাম।",
+        "আমি আপনার লেনদেন যাচাই করছি।",
+        "We will refund the duplicate charge.",
+        "Our team is checking your payment now.",
+    ],
+)
+def test_future_promises_and_ongoing_actions_are_rejected(future_claim):
+    assert _draft_claims_unverified_action(future_claim)
+
+
+@pytest.mark.parametrize(
+    "safe_reply",
+    [
+        "कृपया भुगतान की तारीख और ट्रांजैक्शन आईडी साझा करें।",
+        "রসিদটি খুঁজে পেতে অনুগ্রহ করে পেমেন্টের তারিখ ও ট্রানজ্যাকশন আইডি জানান।",
+        "Please share the transaction reference so we can help identify the payment.",
+    ],
+)
+def test_neutral_requests_for_missing_details_remain_allowed(safe_reply):
+    assert not _draft_claims_unverified_action(safe_reply)
 
 
 def test_unverified_payment_confirmation_is_retried_and_not_returned(monkeypatch):
