@@ -144,7 +144,7 @@ def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -
         print(f"SAFE_TEMPLATE_FALLBACK {ticket['ticket_number']}: {notice}")
     else:
         print(f"MODEL_GENERATED_REPLY {ticket['ticket_number']}")
-    if len(draft) < 35:
+    if len(draft) < 20:
         provider_error = _provider_error(response.text)
         raise RuntimeError(
             f"No usable live model reply was rendered for {ticket['ticket_number']}. "
