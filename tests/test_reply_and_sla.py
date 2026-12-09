@@ -165,6 +165,34 @@ def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
     assert len(responses) == 0
 
 
+def test_language_specific_natural_style_examples_are_included(monkeypatch):
+    for language, script, expected in (
+        ("hi", "Devanagari", "रसीद ढूँढने में मदद"),
+        ("bn", "Bengali", "রসিদটি খুঁজে পেতে"),
+        ("en", "Latin", "transaction reference"),
+    ):
+        monkeypatch.setenv("LLM_BASE_URL", "https://api.example.test/v1")
+        monkeypatch.setenv("LLM_MODEL", "test-model")
+        ticket = {
+            "detected_language": language, "script": script, "category": "billing", "urgency": "normal",
+            "subject": "Receipt request", "body": "Please help me find my receipt.",
+        }
+        captured = {}
+
+        def fake_urlopen(request, timeout):
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            response_text = {
+                "hi": "कृपया भुगतान की तारीख और ट्रांजैक्शन आईडी साझा करें।",
+                "bn": "রসিদটি খুঁজে পেতে পেমেন্টের তারিখ ও ট্রানজ্যাকশন আইডি জানান।",
+                "en": "Please share the payment date and transaction reference.",
+            }[language]
+            return FakeResponse({"choices": [{"message": {"content": response_text}}]})
+
+        with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+            draft_reply(ticket)
+        assert expected in captured["payload"]["messages"][0]["content"]
+
+
 def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setting(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "https://api.example.test/v1")
     monkeypatch.setenv("LLM_MODEL", "qwen3:4b")
