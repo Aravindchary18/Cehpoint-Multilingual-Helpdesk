@@ -304,8 +304,37 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
         except (KeyError, IndexError, TypeError, AttributeError) as exc:
             raise ReplyProviderError("The model endpoint response did not contain a chat reply.") from exc
 
-        if not draft or len(draft) > 8000:
-            raise ReplyProviderError("The model endpoint returned an empty or oversized draft.")
+        if not draft:
+            if attempt < 2:
+                messages = [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                    {
+                        "role": "user",
+                        "content": (
+                            "Your previous response did not contain a customer-facing answer. "
+                            "Return only one or two short sentences in the required language and script. "
+                            "Do not include analysis, hidden reasoning, headings, or explanation."
+                        ),
+                    },
+                ]
+                continue
+            fallback = _safe_fallback_reply(ticket)
+            if (
+                not _draft_matches_language(fallback, ticket)
+                or _draft_requests_sensitive_info(fallback)
+                or _draft_claims_unverified_action(fallback)
+            ):
+                raise ReplyProviderError(
+                    "The model returned no customer-facing answer and the safe fallback failed validation."
+                )
+            raise ReplySafetyFallback(
+                f"The model returned no customer-facing answer after 3 attempts. "
+                f"A safe editable {language_name} template is shown instead; review it before adding it to the ticket thread.",
+                fallback,
+            )
+        if len(draft) > 8000:
+            raise ReplyProviderError("The model endpoint returned an oversized draft.")
         if re.search(
             r"\[(?:customer|your name|agent|name)\b|\b(?:as an ai|here is the (?:draft|reply))\b",
             draft,
