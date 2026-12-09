@@ -78,6 +78,37 @@ def _provider_error(page_html: str) -> str:
     return parser.message
 
 
+class StatusNoticeParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._capture = False
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        attributes = dict(attrs)
+        classes = attributes.get("class", "").split()
+        if tag == "p" and attributes.get("role") == "status" and "help-text" in classes:
+            self._capture = True
+
+    def handle_data(self, data: str) -> None:
+        if self._capture:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "p" and self._capture:
+            self._capture = False
+
+    @property
+    def message(self) -> str:
+        return " ".join(" ".join(self.parts).split())
+
+
+def _fallback_notice(page_html: str) -> str:
+    parser = StatusNoticeParser()
+    parser.feed(page_html)
+    return parser.message
+
+
 def _create_ticket(client, *, index: int, subject: str, body: str, expected_language: str) -> dict:
     response = client.post(
         "/api/tickets/import",
@@ -99,7 +130,7 @@ def _create_ticket(client, *, index: int, subject: str, body: str, expected_lang
     return ticket
 
 
-def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -> str:
+def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -> tuple[str, bool]:
     response = client.post(f"/tickets/{ticket['ticket_number']}/draft")
     if response.status_code != 200:
         raise RuntimeError(
@@ -107,9 +138,12 @@ def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -
             f"{response.text[:600]}"
         )
     draft = _extract_reply(response.text)
-    if "safe editable" in response.text.lower():
-        status_text = " ".join(response.text.split())
-        print(f"SAFE_TEMPLATE_FALLBACK {ticket['ticket_number']}: {status_text[:500]}")
+    notice = _fallback_notice(response.text)
+    used_fallback = "safe editable" in notice.lower() and "template" in notice.lower()
+    if used_fallback:
+        print(f"SAFE_TEMPLATE_FALLBACK {ticket['ticket_number']}: {notice}")
+    else:
+        print(f"MODEL_GENERATED_REPLY {ticket['ticket_number']}")
     if len(draft) < 35:
         provider_error = _provider_error(response.text)
         raise RuntimeError(
@@ -131,7 +165,7 @@ def _generate_reply(client, ticket: dict, *, expected_script: str, index: int) -
         "characters": len(draft),
         "reply": draft,
     }, ensure_ascii=False))
-    return draft
+    return draft, used_fallback
 
 
 def _edit_and_persist_reply(client, ticket_number: str, draft: str, language: str) -> None:
@@ -210,11 +244,13 @@ def main() -> int:
                 ),
             ]
             print("=== THREE-LANGUAGE END-TO-END DEMO ===")
+            demo_fallbacks = 0
             for index, (language, script, subject, body) in enumerate(demos, start=1):
                 ticket = _create_ticket(
                     client, index=index, subject=subject, body=body, expected_language=language
                 )
-                draft = _generate_reply(client, ticket, expected_script=script, index=index)
+                draft, used_fallback = _generate_reply(client, ticket, expected_script=script, index=index)
+                demo_fallbacks += int(used_fallback)
                 _edit_and_persist_reply(client, ticket["ticket_number"], draft, language)
 
             print("=== 20-TICKET REAL-GENERATION REGRESSION SET ===")
@@ -241,7 +277,8 @@ def main() -> int:
                         f"need {args.sample_count}."
                     )
 
-            completed = 0
+            model_generated = 0
+            dataset_fallbacks = 0
             for index, (row, script) in enumerate(selected, start=100):
                 language = row["language"]
                 ticket = _create_ticket(
@@ -251,10 +288,24 @@ def main() -> int:
                     body=row["body"],
                     expected_language=language,
                 )
-                _generate_reply(client, ticket, expected_script=script, index=index)
-                completed += 1
-            print(f"LIVE_GENERATION_PASS {completed}/{len(selected)}")
-            print("END_TO_END_PASS: three language demos generated, edited and persisted; dataset regression passed.")
+                _draft, used_fallback = _generate_reply(client, ticket, expected_script=script, index=index)
+                dataset_fallbacks += int(used_fallback)
+                model_generated += int(not used_fallback)
+
+            total_model_generated = model_generated + (3 - demo_fallbacks)
+            total_fallbacks = demo_fallbacks + dataset_fallbacks
+            print(
+                f"LIVE_MODEL_GENERATION_PASS {total_model_generated}/23; "
+                f"SAFE_TEMPLATE_FALLBACKS {total_fallbacks}/23"
+            )
+            if total_fallbacks:
+                raise RuntimeError(
+                    f"Live acceptance requires actual model-generated drafts for all 23 tickets; "
+                    f"the model used {total_fallbacks} safe template fallback(s). "
+                    "Do not count those templates as LLM generations."
+                )
+            print(f"LIVE_GENERATION_PASS {model_generated}/{len(selected)}")
+            print("END_TO_END_PASS: three model-generated language demos were edited and persisted; 20 additional model-generated Hindi/Bangla replies passed.")
 
     return 0
 
