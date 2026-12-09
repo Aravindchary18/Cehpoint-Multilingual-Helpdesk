@@ -47,7 +47,7 @@ def test_configured_model_draft_uses_customer_language_and_openai_compatible_api
     assert captured["request"].get_header("Authorization") is None
 
 
-def test_local_ollama_qwen3_disables_hidden_reasoning(monkeypatch):
+def test_local_ollama_qwen3_uses_native_think_false_api(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     monkeypatch.setenv("LLM_MODEL", "qwen3:4b")
     ticket = {
@@ -57,13 +57,29 @@ def test_local_ollama_qwen3_disables_hidden_reasoning(monkeypatch):
     captured = {}
 
     def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
         captured["payload"] = json.loads(request.data.decode("utf-8"))
-        return FakeResponse({"choices": [{"message": {"content": "Please check the Billing section for your invoice. If it is still missing, share only the order reference and date."}}]})
+        return FakeResponse({
+            "model": "qwen3:4b",
+            "message": {
+                "role": "assistant",
+                "thinking": "This private reasoning must never be displayed.",
+                "content": "Please check the Billing section for your invoice. If it is still missing, share only the order reference and date.",
+            },
+            "done": True,
+            "done_reason": "stop",
+        })
 
     with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
-        draft_reply(ticket)
+        draft = draft_reply(ticket)
+    assert captured["url"] == "http://127.0.0.1:11434/api/chat"
     assert captured["payload"]["model"] == "qwen3:4b"
-    assert captured["payload"]["reasoning_effort"] == "none"
+    assert captured["payload"]["think"] is False
+    assert captured["payload"]["stream"] is False
+    assert captured["payload"]["options"]["num_predict"] == 180
+    assert captured["payload"]["options"]["num_ctx"] == 8192
+    assert "reasoning_effort" not in captured["payload"]
+    assert "private reasoning" not in draft
 
 
 def test_remote_openai_endpoint_does_not_receive_ollama_specific_reasoning_setting(monkeypatch):
