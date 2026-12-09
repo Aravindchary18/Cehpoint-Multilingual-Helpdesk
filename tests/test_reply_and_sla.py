@@ -509,6 +509,38 @@ def test_reply_guard_allows_warnings_against_sharing_secrets(safe_warning):
         "আপনার রিফান্ড পাঠানো হয়েছে।",
     ],
 )
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "दो बार शुल्क कटे हुए हैं, इसलिए रिफंड करवाया जाएगा।",
+        "रिफंड आपको मिल जाएगा।",
+        "आपकी रसीद भेज दी जाएगी।",
+        "हम आपके मामले की जांच कर रहे हैं।",
+        "রিফান্ড দেওয়া হবে, চিন্তা করবেন না।",
+        "রসিদটি আপনার কাছে পাঠানো হবে।",
+        "পেমেন্টের তারিখ দিলে ইনভয়েস পেয়ে যাবেন।",
+        "আপনার রসিদটি খুঁজে পেলাম।",
+        "আমি আপনার লেনদেন যাচাই করছি।",
+        "We will refund the duplicate charge.",
+        "Our team is checking your payment now.",
+    ],
+)
+def test_future_promises_and_ongoing_actions_are_rejected(claim):
+    assert _draft_claims_unverified_action(claim)
+
+
+@pytest.mark.parametrize(
+    "safe_reply",
+    [
+        "कृपया भुगतान की तारीख और ट्रांजैक्शन आईडी साझा करें।",
+        "রসিদটি খুঁজে পেতে অনুগ্রহ করে পেমেন্টের তারিখ ও ট্রানজ্যাকশন আইডি জানান।",
+        "Please share the transaction reference so we can help identify the payment.",
+    ],
+)
+def test_neutral_requests_for_missing_details_remain_allowed(safe_reply):
+    assert not _draft_claims_unverified_action(safe_reply)
+
+
 def test_unverified_payment_or_resolution_claims_are_detected(claim):
     assert _draft_claims_unverified_action(claim)
 
