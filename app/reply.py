@@ -461,6 +461,45 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
             re.IGNORECASE,
         ):
             raise ReplyProviderError("The model endpoint returned a placeholder or non-customer-facing draft.")
+        if not _draft_matches_language(draft, ticket):
+            if attempt < 2:
+                if ticket.get("script") == "Latin" and ticket["detected_language"] in ("hi", "bn"):
+                    correction = "Rewrite entirely in the customer's original romanized language/script. Do not use English."
+                elif ticket["detected_language"] == "hi":
+                    correction = "Rewrite entirely in natural Hindi using Devanagari. At least 90% of alphabetic characters must be Devanagari. Do not use English."
+                elif ticket["detected_language"] == "bn":
+                    correction = "Rewrite entirely in natural Bangla using Bengali script. At least 90% of alphabetic characters must be Bengali characters. Do not use English or Hindi. Every sentence must be in Bengali script."
+                else:
+                    correction = "Rewrite entirely in natural English using Latin script. Do not use Hindi or Bangla."
+                messages = [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                    {"role": "assistant", "content": draft},
+                    {
+                        "role": "user",
+                        "content": (
+                            "Your previous reply failed the required language/script check. "
+                            + correction
+                            + " Keep the same meaning, answer the same customer issue, and return only the corrected reply body. "
+                        ),
+                    },
+                ]
+                continue
+            fallback = _safe_fallback_reply(ticket)
+            if (
+                not _draft_matches_language(fallback, ticket)
+                or _draft_requests_sensitive_info(fallback)
+                or _draft_claims_unverified_action(fallback)
+            ):
+                raise ReplyProviderError(
+                    f"The model draft did not appear to be in {language_name} and the safe fallback failed validation."
+                )
+            raise ReplySafetyFallback(
+                f"The model did not produce a valid {language_name} reply after 3 attempts. "
+                f"A safe editable {language_name} template is shown instead; review it before adding it to the ticket thread.",
+                fallback,
+            )
+
         unsafe_request = _draft_requests_sensitive_info(draft)
         unverified_claim = _draft_claims_unverified_action(draft)
         if unsafe_request or unverified_claim:
@@ -512,44 +551,6 @@ def draft_reply(ticket: dict, conversation: list[dict] | None = None) -> str:
                 fallback,
             )
 
-        if _draft_matches_language(draft, ticket):
-            return draft
+        return draft
 
-        if attempt < 2:
-            if ticket.get("script") == "Latin" and ticket["detected_language"] in ("hi", "bn"):
-                correction = "Rewrite entirely in the customer's original romanized language/script. Do not use English."
-            elif ticket["detected_language"] == "hi":
-                correction = "Rewrite entirely in natural Hindi using Devanagari. At least 90% of alphabetic characters must be Devanagari. Do not use English."
-            elif ticket["detected_language"] == "bn":
-                correction = "Rewrite entirely in natural Bangla using Bengali script. At least 90% of alphabetic characters must be Bengali characters. Do not use English or Hindi. Every sentence must be in Bengali script."
-            else:
-                correction = "Rewrite entirely in natural English using Latin script. Do not use Hindi or Bangla."
-            messages = [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prompt},
-                {"role": "assistant", "content": draft},
-                {
-                    "role": "user",
-                    "content": (
-                        "Your previous reply failed the required language/script check. "
-                        + correction
-                        + " Keep the same meaning, answer the same customer issue, and return only the corrected reply body. "
-                    ),
-                },
-            ]
-
-    fallback = _safe_fallback_reply(ticket)
-    if (
-        not _draft_matches_language(fallback, ticket)
-        or _draft_requests_sensitive_info(fallback)
-        or _draft_claims_unverified_action(fallback)
-    ):
-        raise ReplyProviderError(
-            f"The model draft did not appear to be in {language_name} and the safe fallback failed validation."
-        )
-    raise ReplySafetyFallback(
-        f"The model did not produce a valid {language_name} reply after 3 attempts. "
-        f"A safe editable {language_name} template is shown instead; review it before adding it to the ticket thread.",
-        fallback,
-    )
 
