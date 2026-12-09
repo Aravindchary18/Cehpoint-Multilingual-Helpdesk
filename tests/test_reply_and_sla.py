@@ -87,9 +87,46 @@ def test_local_ollama_qwen3_uses_native_think_false_api(monkeypatch):
     assert "private reasoning" not in draft
 
 
+def test_local_qwen3_instruct_uses_native_api_without_thinking_controls(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b-instruct")
+    ticket = {
+        "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
+        "subject": "পেমেন্টের রসিদ", "body": "আমার পেমেন্টের রসিদ দরকার।",
+    }
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse({
+            "model": "qwen3:4b-instruct",
+            "message": {
+                "role": "assistant",
+                "content": "আপনার রসিদ খুঁজে পেতে অনুগ্রহ করে লেনদেনের আইডি এবং পেমেন্টের তারিখ জানান।",
+            },
+            "done": True,
+            "done_reason": "stop",
+        })
+
+    with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
+        draft = draft_reply(ticket)
+
+    assert captured["url"] == "http://127.0.0.1:11434/api/chat"
+    assert captured["payload"]["model"] == "qwen3:4b-instruct"
+    assert captured["payload"]["stream"] is False
+    assert "think" not in captured["payload"]
+    assert "/no_think" not in captured["payload"]["messages"][0]["content"]
+    assert captured["payload"]["options"]["temperature"] == 0.7
+    assert captured["payload"]["options"]["top_p"] == 0.8
+    assert captured["payload"]["options"]["top_k"] == 20
+    assert captured["payload"]["options"]["min_p"] == 0.0
+    assert "অনুগ্রহ করে" in draft
+
+
 def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
-    monkeypatch.setenv("LLM_MODEL", "qwen3:4b")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:4b-instruct")
     ticket = {
         "detected_language": "bn", "script": "Bengali", "category": "billing", "urgency": "normal",
         "subject": "ইনভয়েসের কপি", "body": "আমার ইনভয়েসের কপি দরকার।",
@@ -97,13 +134,13 @@ def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
     budgets = []
     responses = [
         FakeResponse({
-            "model": "qwen3:4b",
+            "model": "qwen3:4b-instruct",
             "message": {"role": "assistant", "content": "আপনার ইনভয়েস"},
             "done": True,
             "done_reason": "length",
         }),
         FakeResponse({
-            "model": "qwen3:4b",
+            "model": "qwen3:4b-instruct",
             "message": {
                 "role": "assistant",
                 "content": "আপনার ইনভয়েস পেতে অনুগ্রহ করে অর্ডার নম্বর এবং পেমেন্টের তারিখ জানান।",
@@ -116,6 +153,8 @@ def test_local_qwen3_increases_generation_budget_after_truncation(monkeypatch):
     def fake_urlopen(request, timeout):
         payload = json.loads(request.data.decode("utf-8"))
         budgets.append(payload["options"]["num_predict"])
+        assert "think" not in payload
+        assert "/no_think" not in payload["messages"][0]["content"]
         return responses.pop(0)
 
     with patch("app.reply.urllib.request.urlopen", side_effect=fake_urlopen):
